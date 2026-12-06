@@ -42,6 +42,7 @@ const commandInstructions = {
   '!givepoints': 'Give points to users. Usage !givepoints <amount> <username>. sample !givepoints 50 username',
   '!removepoints': 'Remove points from users (Admin). Usage: !removepoints <amount> <username>',
   '!deleteplaysound': 'Delete a playsound. Usage !deleteplaysound <soundname>. sample !deleteplaysound 5dollars',
+  '!editplaysound': 'Edit a specific playsound cost or cooldown (Admin). Usage: !editplaysound <soundname> <cost|cooldown> <value|default> | Examples: !editplaysound 5dollars cost 500, !editplaysound 5dollars cooldown 30s, !editplaysound 5dollars cost default',
   '!editrewards': 'Edit rewards. Usage !editrewards <type> <val1> [val2]. Types: sub, giftsub, watchstreak, raffle, multiraffle | !editrewards raffle 5000 50000 | !editrewards multiraffle 5 20 | !editrewards sub 10000',
   '!lvlup': 'Level up using points. Usage: !lvlup <amount>, !lvlup 30%, or !lvlup all',
   '!use': 'Use an item from your inventory. Usage: !use <item> [qty] or !use all <item>',
@@ -95,7 +96,7 @@ const adminCommands = [
   '!betcancel', '!addcommand', '!removecommand', '!editcommand', 
   '!disable', '!enable', '!subonly', '!editpoints', '!masspointsadd', 
   '!masspointssub', '!chatcooldown', '!givepoints', '!removepoints', 
-  '!deleteplaysound', '!editrewards', '!emotesize', '!emoteduration', 
+  '!deleteplaysound', '!editplaysound', '!editrewards', '!emotesize', '!emoteduration', 
   '!clearoverlay', '!editconfig', '!refreshemotes', '!dueltax', 
   '!giveitem', '!reloaditems', '!global', '!raffle', '!multiraffle', 
   '!chatwar', '!chatwarcancel', '!betstart', '!betstop'
