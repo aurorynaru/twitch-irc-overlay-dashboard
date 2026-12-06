@@ -180,15 +180,26 @@ function App() {
   const selectedPitch = Math.min(Math.max(pitch, pitchRange.min), pitchRange.max);
 
   useEffect(() => {
-    const pollInterval = setInterval(() => {
+    const fetchCooldowns = () => {
+      if (document.hidden || !apiUrl) return;
       const cleanUrl = apiUrl.replace(/\/$/, '');
-      axios.get(`${cleanUrl}/api/dashboard/config`).then(res => {
+      axios.get(`${cleanUrl}/api/dashboard/cooldowns`).then(res => {
         if (res.data.success && res.data.cooldowns) {
           setData(prev => ({ ...prev, cooldowns: res.data.cooldowns }));
         }
       }).catch(() => {});
-    }, 5000);
-    return () => clearInterval(pollInterval);
+    };
+
+    const pollInterval = setInterval(fetchCooldowns, 15000);
+    const handleVisibilityChange = () => {
+      if (!document.hidden) fetchCooldowns();
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(pollInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [apiUrl]);
 
   useEffect(() => {
