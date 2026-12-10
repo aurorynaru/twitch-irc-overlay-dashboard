@@ -67,7 +67,7 @@ const commandInstructions = {
   '!disablemodifier': 'Disable an emote modifier, permanently or for a number of seconds (Admin). Usage: !disablemodifier <modifier> [seconds] | Example: !disablemodifier hyper 60',
   '!enablemodifier': 'Re-enable a disabled emote modifier (Admin). Usage: !enablemodifier <modifier>',
   '!blacklisted': 'List all currently disabled playsounds, emotes and modifiers (Admin). Usage: !blacklisted',
-  '!mybet': 'Check your bet on the current betting session and your potential payout. Usage: !mybet',
+  '!mybet': 'Check your own or another user\'s bet on the current betting session and the potential payout. Usage: !mybet or !mybet <username> | Example: !mybet @username',
   '!removebet': 'Remove your bet and get a refund while betting is still open. Usage: !removebet',
   '!triviastart': 'Start a trivia game in chat. Usage: !triviastart',
   '!triviastop': 'Stop the current trivia game. Usage: !triviastop',
@@ -109,7 +109,8 @@ const builtInAliases = {
   '!psvol': '!psvolume',
   '!playsoundvol': '!psvolume',
   '!seen': '!lastseen',
-  '!ecount': '!emotecount'
+  '!ecount': '!emotecount',
+  '!showbet': '!mybet'
 };
 
 const adminCommands = [
