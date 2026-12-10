@@ -72,6 +72,7 @@ const commandInstructions = {
   '!triviastart': 'Start a trivia game in chat. Usage: !triviastart',
   '!triviastop': 'Stop the current trivia game. Usage: !triviastop',
   '!lastseen': 'See how long ago a user last chatted and what they said (commands are ignored). Usage: !lastseen <username> | Example: !lastseen @username',
+  '!emotecount': 'See how many times an emote has been used in chat (Twitch, 7TV, BTTV and FFZ emotes). Usage: !emotecount <emote> | Example: !emotecount Kappa',
 };
 
 const builtInAliases = {
@@ -107,7 +108,8 @@ const builtInAliases = {
   '!playsoundvolume': '!psvolume',
   '!psvol': '!psvolume',
   '!playsoundvol': '!psvolume',
-  '!seen': '!lastseen'
+  '!seen': '!lastseen',
+  '!ecount': '!emotecount'
 };
 
 const adminCommands = [
