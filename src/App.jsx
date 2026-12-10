@@ -59,6 +59,18 @@ const commandInstructions = {
   '!dueltax': 'Check or set the duel tax percentage (Admin). Usage: !dueltax [percentage]',
   '!giveitem': 'Give an item to a user (Admin). Usage: !giveitem <username> <item name> [amount]',
   '!reloaditems': 'Reload items from items.json (Admin). Usage: !reloaditems',
+  '!setfishtime': 'Check or set the fishing cooldown in minutes for online/offline streams (Admin). Usage: !setfishtime <online|offline> <minutes> | Example: !setfishtime offline 5',
+  '!disableplaysound': 'Disable a playsound, permanently or for a number of seconds (Admin). Usage: !disableplaysound <soundname> [seconds] | Examples: !disableplaysound 5dollars, !disableplaysound 5dollars 600',
+  '!enableplaysound': 'Re-enable a disabled playsound (Admin). Usage: !enableplaysound <soundname>',
+  '!disableemote': 'Disable an emote on the overlay, permanently or for a number of seconds. Case-sensitive (Admin). Usage: !disableemote <emote> [seconds] | Example: !disableemote Kappa 60',
+  '!enableemote': 'Re-enable a disabled emote. Case-sensitive (Admin). Usage: !enableemote <emote>',
+  '!disablemodifier': 'Disable an emote modifier, permanently or for a number of seconds (Admin). Usage: !disablemodifier <modifier> [seconds] | Example: !disablemodifier hyper 60',
+  '!enablemodifier': 'Re-enable a disabled emote modifier (Admin). Usage: !enablemodifier <modifier>',
+  '!blacklisted': 'List all currently disabled playsounds, emotes and modifiers (Admin). Usage: !blacklisted',
+  '!mybet': 'Check your bet on the current betting session and your potential payout. Usage: !mybet',
+  '!removebet': 'Remove your bet and get a refund while betting is still open. Usage: !removebet',
+  '!triviastart': 'Start a trivia game in chat. Usage: !triviastart',
+  '!triviastop': 'Stop the current trivia game. Usage: !triviastop',
 };
 
 const builtInAliases = {
@@ -90,7 +102,10 @@ const builtInAliases = {
   '!buylevels': '!lvlup',
   '!levelup': '!lvlup',
   '!inv': '!inventory',
-  '!redeem': '!use'
+  '!redeem': '!use',
+  '!playsoundvolume': '!psvolume',
+  '!psvol': '!psvolume',
+  '!playsoundvol': '!psvolume'
 };
 
 const adminCommands = [
@@ -100,11 +115,13 @@ const adminCommands = [
   '!deleteplaysound', '!editplaysound', '!psvolume', '!editrewards', '!emotesize', '!emoteduration', 
   '!clearoverlay', '!editconfig', '!refreshemotes', '!dueltax', 
   '!giveitem', '!reloaditems', '!global', '!raffle', '!multiraffle', 
-  '!chatwar', '!chatwarcancel', '!betstart', '!betstop'
+  '!chatwar', '!chatwarcancel', '!betstart', '!betstop',
+  '!setfishtime', '!disableplaysound', '!enableplaysound', '!disableemote',
+  '!enableemote', '!disablemodifier', '!enablemodifier', '!blacklisted'
 ];
 
 function App() {
-  const [data, setData] = useState({ defaultCommands: [], customCommands: [], sounds: [], rewards: {}, emoteModifiers: {}, userStats: [], emoteStats: [], items: {}, rarities: [], inventory: [], activeEffects: [], userModifiers: [], economyRates: null, spamProtectedUsers: {}, cooldowns: { command: {}, playsound: {} } });
+  const [data, setData] = useState({ defaultCommands: [], customCommands: [], allowedUsers: {}, sounds: [], rewards: {}, emoteModifiers: {}, userStats: [], emoteStats: [], items: {}, rarities: [], inventory: [], activeEffects: [], userModifiers: [], economyRates: null, spamProtectedUsers: {}, cooldowns: { command: {}, playsound: {} } });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -249,6 +266,7 @@ function App() {
         setData({
           defaultCommands: cmdRes.data.defaultCommands,
           customCommands: cmdRes.data.customCommands,
+          allowedUsers: cmdRes.data.allowedUsers || {},
           sounds: soundsRes.data.sounds,
           rewards: configRes.data.rewards,
           emoteModifiers: configRes.data.emoteModifiers || {},
@@ -365,6 +383,16 @@ function App() {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 2000);
+  };
+
+  const renderAllowedUsers = (cmdName) => {
+    const users = data.allowedUsers?.[cmdName];
+    if (!users || users.length === 0) return null;
+    return (
+      <div className="card-instruction" style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '0.9em' }}>
+        <strong>Allowed Users: </strong> {users.join(', ')}
+      </div>
+    );
   };
 
   const toggleSection = (section) => {
@@ -662,6 +690,7 @@ function App() {
                       }
                       return null;
                     })()}
+                    {renderAllowedUsers(cmd.command)}
                     <div className="card-body">
                       {Object.entries(cmd.settings).map(([key, val]) => {
                         let displayVal = val !== undefined ? val : 'Default';
@@ -780,6 +809,7 @@ function App() {
                       }
                       return null;
                     })()}
+                    {renderAllowedUsers(cmd.command)}
                     <div className="card-body">
                       {cmd.settings && Object.entries(cmd.settings).map(([key, val]) => {
                         let displayVal = val !== undefined ? val : 'Default';
