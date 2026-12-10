@@ -71,6 +71,7 @@ const commandInstructions = {
   '!removebet': 'Remove your bet and get a refund while betting is still open. Usage: !removebet',
   '!triviastart': 'Start a trivia game in chat. Usage: !triviastart',
   '!triviastop': 'Stop the current trivia game. Usage: !triviastop',
+  '!lastseen': 'See how long ago a user last chatted and what they said (commands are ignored). Usage: !lastseen <username> | Example: !lastseen @username',
 };
 
 const builtInAliases = {
@@ -105,7 +106,8 @@ const builtInAliases = {
   '!redeem': '!use',
   '!playsoundvolume': '!psvolume',
   '!psvol': '!psvolume',
-  '!playsoundvol': '!psvolume'
+  '!playsoundvol': '!psvolume',
+  '!seen': '!lastseen'
 };
 
 const adminCommands = [
