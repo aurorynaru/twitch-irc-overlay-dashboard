@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, setStatsSort }) => {
   const [searchTerm, setSearchTerm] = useState('');
+  const [emoteSearchTerm, setEmoteSearchTerm] = useState('');
   const [pages, setPages] = useState({
     level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1, emotes: 1, emoteUsage: 1
   });
@@ -17,8 +18,12 @@ const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, 
   }, []);
 
   useEffect(() => {
-    setPages({ level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1, emotes: 1, emoteUsage: 1 });
+    setPages(prev => ({ ...prev, level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1 }));
   }, [searchTerm]);
+
+  useEffect(() => {
+    setPages(prev => ({ ...prev, emotes: 1, emoteUsage: 1 }));
+  }, [emoteSearchTerm]);
 
   const handleSort = (table, key) => {
     setStatsSort(prev => {
@@ -58,10 +63,11 @@ const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, 
     let ranked = sorted.map((item, index) => ({ ...item, _rank: index + 1 }));
 
     // 3. Filter
-    if (searchTerm) {
+    const activeSearch = isEmotes ? emoteSearchTerm : searchTerm;
+    if (activeSearch) {
       ranked = ranked.filter(item => {
         const name = isEmotes ? item.emote : item.username;
-        return name && name.toLowerCase().includes(searchTerm.toLowerCase());
+        return name && name.toLowerCase().includes(activeSearch.toLowerCase());
       });
     }
 
@@ -121,7 +127,7 @@ const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, 
       <div style={{ alignSelf: 'flex-start', display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
           <input 
             type="text" 
-            placeholder="Search by username or emote..." 
+            placeholder="Search by username..." 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
             style={{ width: '300px', padding: '10px 16px', background: 'var(--panel-bg)', color: 'white', border: '1px solid var(--border-color)', borderRadius: '8px', outline: 'none' }}
@@ -340,6 +346,17 @@ const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, 
           </tbody>
         </table>
         <PaginationControls table="chatwar" totalItems={chatwarData.length} />
+      </div>
+
+      {/* Dedicated Emote Search */}
+      <div style={{ alignSelf: 'flex-start', display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', marginTop: '10px' }}>
+        <input
+          type="text"
+          placeholder="Search by emote..."
+          value={emoteSearchTerm}
+          onChange={(e) => setEmoteSearchTerm(e.target.value)}
+          style={{ width: '300px', padding: '10px 16px', background: 'var(--panel-bg)', color: 'white', border: '1px solid var(--border-color)', borderRadius: '8px', outline: 'none' }}
+        />
       </div>
 
       {/* Most Used Emotes */}
