@@ -677,7 +677,7 @@ function App() {
             <div className={`section-content ${collapsed.builtIn ? 'collapsed' : ''}`}>
               <div className="grid">
                 {filteredDefaults.map(cmd => (
-                  <div key={cmd.command} className="card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
+                  <div key={cmd.command} className="card command-card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
                     {copiedId === cmd.command && <div className="copy-toast">Copied!</div>}
                     <div className="card-header" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                       <h3 className="card-title" style={{ margin: 0 }}>{cmd.command}</h3>
@@ -686,99 +686,101 @@ function App() {
                       {cmd.isOfflineOnly && <span style={{ background: '#555', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', fontWeight: 'bold' }}>Offline Only</span>}
                       <Copy size={18} className="copy-icon" style={{ marginLeft: 'auto' }} />
                     </div>
-                    {commandInstructions[cmd.command] && (
-                      <div className="card-instruction">{commandInstructions[cmd.command]}</div>
-                    )}
-                    {(() => {
-                      const aliases = Object.keys(builtInAliases).filter(alias => builtInAliases[alias] === cmd.command);
-                      if (aliases.length > 0) {
-                        return (
-                          <div className="card-instruction" style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '0.9em' }}>
-                            <strong>Aliases: </strong> {aliases.join(', ')}
-                          </div>
-                        );
-                      }
-                      return null;
-                    })()}
-                    {renderAllowedUsers(cmd.command)}
-                    <div className="card-body">
-                      {Object.entries(cmd.settings).map(([key, val]) => {
-                        let displayVal = val !== undefined ? val : 'Default';
-                        if (val !== undefined && (key.toLowerCase().includes('cooldown') || key.toLowerCase().includes('duration')) && !isNaN(val)) {
-                          displayVal = `${(Number(val) / 1000).toFixed(1).replace(/\.0$/, '')}s`;
+                    <div className="card-scroll-content">
+                      {commandInstructions[cmd.command] && (
+                        <div className="card-instruction">{commandInstructions[cmd.command]}</div>
+                      )}
+                      {(() => {
+                        const aliases = Object.keys(builtInAliases).filter(alias => builtInAliases[alias] === cmd.command);
+                        if (aliases.length > 0) {
+                          return (
+                            <div className="card-instruction" style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '0.9em' }}>
+                              <strong>Aliases: </strong> {aliases.join(', ')}
+                            </div>
+                          );
                         }
-                        
-                        let displayKey = key;
-                        if (key === 'global_chat_cooldown') {
-                          displayKey = 'Global Cooldown';
-                        } else if (key === 'cooldown') {
-                          displayKey = 'User Cooldown';
-                        } else {
-                          displayKey = key.charAt(0).toUpperCase() + key.slice(1);
-                        }
+                        return null;
+                      })()}
+                      {renderAllowedUsers(cmd.command)}
+                      <div className="card-body">
+                        {Object.entries(cmd.settings).map(([key, val]) => {
+                          let displayVal = val !== undefined ? val : 'Default';
+                          if (val !== undefined && (key.toLowerCase().includes('cooldown') || key.toLowerCase().includes('duration')) && !isNaN(val)) {
+                            displayVal = `${(Number(val) / 1000).toFixed(1).replace(/\.0$/, '')}s`;
+                          }
+                          
+                          let displayKey = key;
+                          if (key === 'global_chat_cooldown') {
+                            displayKey = 'Global Cooldown';
+                          } else if (key === 'cooldown') {
+                            displayKey = 'User Cooldown';
+                          } else {
+                            displayKey = key.charAt(0).toUpperCase() + key.slice(1);
+                          }
 
-                        let isGlobalCd = false;
-                        let globalCdLeft = 0;
-                        if (displayKey === 'Global Cooldown' && data.cooldowns?.command) {
-                          const startTime = data.cooldowns.command[`GLOBAL_${cmd.command}`];
-                          if (startTime) {
-                            const cdDuration = Number(val); // ensure val is a number
-                            const expiresAt = startTime + cdDuration;
-                            if (expiresAt > currentTime) {
-                              isGlobalCd = true;
-                              globalCdLeft = Math.ceil((expiresAt - currentTime) / 1000);
+                          let isGlobalCd = false;
+                          let globalCdLeft = 0;
+                          if (displayKey === 'Global Cooldown' && data.cooldowns?.command) {
+                            const startTime = data.cooldowns.command[`GLOBAL_${cmd.command}`];
+                            if (startTime) {
+                              const cdDuration = Number(val); // ensure val is a number
+                              const expiresAt = startTime + cdDuration;
+                              if (expiresAt > currentTime) {
+                                isGlobalCd = true;
+                                globalCdLeft = Math.ceil((expiresAt - currentTime) / 1000);
+                              }
                             }
                           }
-                        }
 
-                        return (
-                          <div className="stat-row" key={key}>
-                            <span className="stat-label">{displayKey}:</span>
-                            <span className="stat-value">
-                              {displayVal}
-                              {isGlobalCd && (
-                                <span style={{ marginLeft: '10px', color: '#ff4444', fontSize: '0.85em', fontWeight: 'bold' }}>
-                                  ({globalCdLeft}s left)
-                                </span>
-                              )}
-                            </span>
-                          </div>
-                        );
-                      })}
-                      {cmd.command === '!showemote' && data.emoteModifiers && Object.keys(data.emoteModifiers).length > 0 && (
-                        <div style={{ marginTop: '15px' }}>
-                          <h4 style={{ margin: '0 0 10px 0', color: 'var(--accent)', borderBottom: '1px solid var(--border)', paddingBottom: '4px' }}>Available Modifiers</h4>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            {[
-                              { key: 'wide', desc: 'Stretches emote horizontally' },
-                              { key: 'cursed', desc: 'Grayscale and distorted' },
-                              { key: 'flipx', desc: 'Flips horizontally' },
-                              { key: 'flipy', desc: 'Flips vertically' },
-                              { key: 'bounce', desc: 'Bounces up and down' },
-                              { key: 'leave', desc: 'Slides out' },
-                              { key: 'arrive', desc: 'Slides in' },
-                              { key: 'jam', desc: 'Tilts back and forth' },
-                              { key: 'rainbow', desc: 'Rainbow hue effect' },
-                              { key: 'hyper', desc: 'Deep fried + fast shaking effect' }
-                            ].map(mod => {
-                              const modData = data.emoteModifiers[mod.key] || {};
-                              return (
-                                <div className="stat-row" key={mod.key} title={mod.desc} style={{ cursor: 'help' }}>
-                                  <span className="stat-label" style={{ borderBottom: '1px dotted var(--text-muted)' }}>{mod.key}:</span>
-                                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                                    <span className="stat-value">+{modData.cost || 0} pts</span>
-                                    {modData.isDisabled ? (
-                                      <span style={{ background: '#ff4444', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.70em', fontWeight: 'bold' }}>Disabled</span>
-                                    ) : (
-                                      <span style={{ background: '#00C851', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.70em', fontWeight: 'bold' }}>Enabled</span>
-                                    )}
+                          return (
+                            <div className="stat-row" key={key}>
+                              <span className="stat-label">{displayKey}:</span>
+                              <span className="stat-value">
+                                {displayVal}
+                                {isGlobalCd && (
+                                  <span style={{ marginLeft: '10px', color: '#ff4444', fontSize: '0.85em', fontWeight: 'bold' }}>
+                                    ({globalCdLeft}s left)
+                                  </span>
+                                )}
+                              </span>
+                            </div>
+                          );
+                        })}
+                        {cmd.command === '!showemote' && data.emoteModifiers && Object.keys(data.emoteModifiers).length > 0 && (
+                          <div style={{ marginTop: '15px' }}>
+                            <h4 style={{ margin: '0 0 10px 0', color: 'var(--accent)', borderBottom: '1px solid var(--border)', paddingBottom: '4px' }}>Available Modifiers</h4>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                              {[
+                                { key: 'wide', desc: 'Stretches emote horizontally' },
+                                { key: 'cursed', desc: 'Grayscale and distorted' },
+                                { key: 'flipx', desc: 'Flips horizontally' },
+                                { key: 'flipy', desc: 'Flips vertically' },
+                                { key: 'bounce', desc: 'Bounces up and down' },
+                                { key: 'leave', desc: 'Slides out' },
+                                { key: 'arrive', desc: 'Slides in' },
+                                { key: 'jam', desc: 'Tilts back and forth' },
+                                { key: 'rainbow', desc: 'Rainbow hue effect' },
+                                { key: 'hyper', desc: 'Deep fried + fast shaking effect' }
+                              ].map(mod => {
+                                const modData = data.emoteModifiers[mod.key] || {};
+                                return (
+                                  <div className="stat-row" key={mod.key} title={mod.desc} style={{ cursor: 'help' }}>
+                                    <span className="stat-label" style={{ borderBottom: '1px dotted var(--text-muted)' }}>{mod.key}:</span>
+                                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                      <span className="stat-value">+{modData.cost || 0} pts</span>
+                                      {modData.isDisabled ? (
+                                        <span style={{ background: '#ff4444', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.70em', fontWeight: 'bold' }}>Disabled</span>
+                                      ) : (
+                                        <span style={{ background: '#00C851', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.70em', fontWeight: 'bold' }}>Enabled</span>
+                                      )}
+                                    </div>
                                   </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -795,7 +797,7 @@ function App() {
             <div className={`section-content ${collapsed.admin ? 'collapsed' : ''}`}>
               <div className="grid">
                 {filteredAdmin.map(cmd => (
-                  <div key={cmd.command} className="card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
+                  <div key={cmd.command} className="card command-card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
                     {copiedId === cmd.command && <div className="copy-toast">Copied!</div>}
                     <div className="card-header" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                       <h3 className="card-title" style={{ margin: 0 }}>{cmd.command}</h3>
@@ -805,34 +807,36 @@ function App() {
                       {cmd.isOfflineOnly && <span style={{ background: '#555', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', fontWeight: 'bold' }}>Offline Only</span>}
                       <Copy size={18} className="copy-icon" style={{ marginLeft: 'auto' }} />
                     </div>
-                    {commandInstructions[cmd.command] && (
-                      <div className="card-instruction">{commandInstructions[cmd.command]}</div>
-                    )}
-                    {(() => {
-                      const aliases = Object.keys(builtInAliases).filter(alias => builtInAliases[alias] === cmd.command);
-                      if (aliases.length > 0) {
-                        return (
-                          <div className="card-instruction" style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '0.9em' }}>
-                            <strong>Aliases: </strong> {aliases.join(', ')}
-                          </div>
-                        );
-                      }
-                      return null;
-                    })()}
-                    {renderAllowedUsers(cmd.command)}
-                    <div className="card-body">
-                      {cmd.settings && Object.entries(cmd.settings).map(([key, val]) => {
-                        let displayVal = val !== undefined ? val : 'Default';
-                        if (val !== undefined && (key.toLowerCase().includes('cooldown') || key.toLowerCase().includes('duration')) && !isNaN(val)) {
-                          displayVal = `${(Number(val) / 1000).toFixed(1).replace(/\.0$/, '')}s`;
+                    <div className="card-scroll-content">
+                      {commandInstructions[cmd.command] && (
+                        <div className="card-instruction">{commandInstructions[cmd.command]}</div>
+                      )}
+                      {(() => {
+                        const aliases = Object.keys(builtInAliases).filter(alias => builtInAliases[alias] === cmd.command);
+                        if (aliases.length > 0) {
+                          return (
+                            <div className="card-instruction" style={{ marginTop: '5px', color: 'var(--text-muted)', fontSize: '0.9em' }}>
+                              <strong>Aliases: </strong> {aliases.join(', ')}
+                            </div>
+                          );
                         }
-                        return (
-                          <div className="stat-row" key={key}>
-                            <span className="stat-label">{key}:</span>
-                            <span className="stat-value">{displayVal}</span>
-                          </div>
-                        );
-                      })}
+                        return null;
+                      })()}
+                      {renderAllowedUsers(cmd.command)}
+                      <div className="card-body">
+                        {cmd.settings && Object.entries(cmd.settings).map(([key, val]) => {
+                          let displayVal = val !== undefined ? val : 'Default';
+                          if (val !== undefined && (key.toLowerCase().includes('cooldown') || key.toLowerCase().includes('duration')) && !isNaN(val)) {
+                            displayVal = `${(Number(val) / 1000).toFixed(1).replace(/\.0$/, '')}s`;
+                          }
+                          return (
+                            <div className="stat-row" key={key}>
+                              <span className="stat-label">{key}:</span>
+                              <span className="stat-value">{displayVal}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -850,7 +854,7 @@ function App() {
             <div className={`section-content ${collapsed.custom ? 'collapsed' : ''}`}>
               <div className="grid">
                 {filteredCustoms.map(cmd => (
-                  <div key={cmd.command} className="card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
+                  <div key={cmd.command} className="card command-card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
                     {copiedId === cmd.command && <div className="copy-toast">Copied!</div>}
                     <div className="card-header" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                       <h3 className="card-title" style={{ margin: 0 }}>{cmd.command}</h3>
@@ -862,8 +866,10 @@ function App() {
                         <Copy size={18} className="copy-icon" />
                       </div>
                     </div>
-                    <div className="card-body">
-                      {cmd.action}
+                    <div className="card-scroll-content">
+                      <div className="card-body">
+                        {cmd.action}
+                      </div>
                     </div>
                   </div>
                 ))}
