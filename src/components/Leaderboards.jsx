@@ -358,17 +358,17 @@ const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, 
               <tr key={e.emote}>
                 <td style={{ color: 'var(--text-muted)' }}>#{e._rank}</td>
                 <td style={{ fontWeight: 'bold' }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', maxWidth: '100%' }}>
                     {e.url && (
                       <img
                         src={e.url}
                         alt={e.emote}
                         loading="lazy"
                         onError={(ev) => { ev.currentTarget.style.display = 'none'; }}
-                        style={{ height: '28px', maxWidth: '72px', objectFit: 'contain' }}
+                        style={{ height: '28px', maxWidth: '72px', objectFit: 'contain', flexShrink: 0 }}
                       />
                     )}
-                    <span>{e.emote}</span>
+                    <span className="emote-name-scroll" title={e.emote}>{e.emote}</span>
                   </div>
                 </td>
                 <td style={{ color: 'var(--accent-color, #c97cff)', fontWeight: 'bold' }}>{(e.usage_count || 0).toLocaleString()}</td>
@@ -406,17 +406,17 @@ const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, 
                 <tr key={e.emote}>
                   <td style={{ color: 'var(--text-muted)' }}>#{e._rank}</td>
                   <td>
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', maxWidth: '100%' }}>
                       {e.url && (
                         <img
                           src={e.url}
                           alt={e.emote}
                           loading="lazy"
                           onError={(ev) => { ev.currentTarget.style.display = 'none'; }}
-                          style={{ height: '28px', maxWidth: '72px', objectFit: 'contain' }}
+                          style={{ height: '28px', maxWidth: '72px', objectFit: 'contain', flexShrink: 0 }}
                         />
                       )}
-                      <span>{e.emote}</span>
+                      <span className="emote-name-scroll" title={e.emote}>{e.emote}</span>
                     </div>
                   </td>
                   <td>{e.chatwar_battles}</td>

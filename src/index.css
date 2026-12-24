@@ -553,3 +553,31 @@ body {
 .spin {
   animation: spin 1s linear infinite;
 }
+
+.emote-name-scroll {
+  display: inline-block;
+  max-width: 260px;
+  overflow-x: auto;
+  white-space: nowrap;
+  vertical-align: middle;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(191, 148, 255, 0.45) transparent;
+  padding-bottom: 2px;
+}
+
+.emote-name-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.emote-name-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emote-name-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(191, 148, 255, 0.45);
+  border-radius: 999px;
+}
+
+.emote-name-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(191, 148, 255, 0.75);
+}
