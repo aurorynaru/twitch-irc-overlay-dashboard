@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 
-const Leaderboards = ({ userStats, emoteStats, statsSort, setStatsSort }) => {
+const Leaderboards = ({ userStats, emoteStats, emoteUsageStats = [], statsSort, setStatsSort }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [pages, setPages] = useState({
-    level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1, emotes: 1
+    level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1, emotes: 1, emoteUsage: 1
   });
   const [economyRates, setEconomyRates] = useState(null);
 
@@ -17,7 +17,7 @@ const Leaderboards = ({ userStats, emoteStats, statsSort, setStatsSort }) => {
   }, []);
 
   useEffect(() => {
-    setPages({ level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1, emotes: 1 });
+    setPages({ level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1, emotes: 1, emoteUsage: 1 });
   }, [searchTerm]);
 
   const handleSort = (table, key) => {
@@ -38,8 +38,8 @@ const Leaderboards = ({ userStats, emoteStats, statsSort, setStatsSort }) => {
     return null;
   };
 
-  const getTableData = (table, isEmotes = false) => {
-    const sourceData = isEmotes ? emoteStats : userStats;
+  const getTableData = (table, isEmotes = false, customSource = null) => {
+    const sourceData = customSource || (isEmotes ? emoteStats : userStats);
     const sortConfig = statsSort[table];
     
     // 1. Sort
@@ -113,6 +113,7 @@ const Leaderboards = ({ userStats, emoteStats, statsSort, setStatsSort }) => {
   const betsData = getTableData('bets');
   const chatwarData = getTableData('chatwar');
   const emotesData = getTableData('emotes', true);
+  const emoteUsageData = getTableData('emoteUsage', true, emoteUsageStats);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
@@ -120,7 +121,7 @@ const Leaderboards = ({ userStats, emoteStats, statsSort, setStatsSort }) => {
       <div style={{ alignSelf: 'flex-start', display: 'flex', flexDirection: 'column', gap: '20px', width: '100%' }}>
           <input 
             type="text" 
-            placeholder="Search by username..." 
+            placeholder="Search by username or emote..." 
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
             style={{ width: '300px', padding: '10px 16px', background: 'var(--panel-bg)', color: 'white', border: '1px solid var(--border-color)', borderRadius: '8px', outline: 'none' }}
@@ -341,6 +342,50 @@ const Leaderboards = ({ userStats, emoteStats, statsSort, setStatsSort }) => {
         <PaginationControls table="chatwar" totalItems={chatwarData.length} />
       </div>
 
+      {/* Most Used Emotes */}
+      <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
+        <div className="card-header" style={{ padding: '20px' }}><h3 className="card-title">💬 Most Used Emotes</h3></div>
+        <table className="stats-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Emote</th>
+              <th onClick={() => handleSort('emoteUsage', 'usage_count')}>Times Used <SortIndicator table="emoteUsage" column="usage_count"/></th>
+            </tr>
+          </thead>
+          <tbody>
+            {getVisibleData(emoteUsageData, 'emoteUsage').map(e => (
+              <tr key={e.emote}>
+                <td style={{ color: 'var(--text-muted)' }}>#{e._rank}</td>
+                <td style={{ fontWeight: 'bold' }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                    {e.url && (
+                      <img
+                        src={e.url}
+                        alt={e.emote}
+                        loading="lazy"
+                        onError={(ev) => { ev.currentTarget.style.display = 'none'; }}
+                        style={{ height: '28px', maxWidth: '72px', objectFit: 'contain' }}
+                      />
+                    )}
+                    <span>{e.emote}</span>
+                  </div>
+                </td>
+                <td style={{ color: 'var(--accent-color, #c97cff)', fontWeight: 'bold' }}>{(e.usage_count || 0).toLocaleString()}</td>
+              </tr>
+            ))}
+            {emoteUsageData.length === 0 && (
+              <tr>
+                <td colSpan="3" style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+                  No emote usage data yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <PaginationControls table="emoteUsage" totalItems={emoteUsageData.length} />
+      </div>
+
       {/* Chatwar (Emotes) */}
       <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
         <div className="card-header" style={{ padding: '20px' }}><h3 className="card-title">🔥 Chatwar (Emote Ratios)</h3></div>
@@ -360,7 +405,20 @@ const Leaderboards = ({ userStats, emoteStats, statsSort, setStatsSort }) => {
               return (
                 <tr key={e.emote}>
                   <td style={{ color: 'var(--text-muted)' }}>#{e._rank}</td>
-                  <td>{e.emote}</td>
+                  <td>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                      {e.url && (
+                        <img
+                          src={e.url}
+                          alt={e.emote}
+                          loading="lazy"
+                          onError={(ev) => { ev.currentTarget.style.display = 'none'; }}
+                          style={{ height: '28px', maxWidth: '72px', objectFit: 'contain' }}
+                        />
+                      )}
+                      <span>{e.emote}</span>
+                    </div>
+                  </td>
                   <td>{e.chatwar_battles}</td>
                   <td>{e.chatwar_wins}</td>
                   <td>{winRatio}%</td>

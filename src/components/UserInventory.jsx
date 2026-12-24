@@ -9,6 +9,7 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState('inventory');
   const [commandLogs, setCommandLogs] = useState([]);
+  const [logEmotes, setLogEmotes] = useState({});
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState('');
   const [logSearch, setLogSearch] = useState('');
@@ -153,6 +154,7 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
       );
       if (res.data && res.data.success) {
         setCommandLogs(res.data.logs || []);
+        setLogEmotes(res.data.emotes || {});
       } else {
         setLogsError((res.data && res.data.error) || 'Failed to load command logs.');
       }
@@ -190,6 +192,54 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
       (log.response && log.response.toLowerCase().includes(logSearchTrimmed))
     );
   });
+
+  const renderTextWithEmotes = (text) => {
+    if (!text) return null;
+    if (!logEmotes || Object.keys(logEmotes).length === 0) return text;
+    const parts = String(text).split(/(\s+)/);
+    return parts.map((part, idx) => {
+      if (!part || /^\s+$/.test(part)) return part;
+      let prefix = '';
+      let core = part;
+      let suffix = '';
+      let url = logEmotes[part];
+      if (!url) {
+        const match = part.match(/^([^A-Za-z0-9_]*)([A-Za-z0-9_]+)([^A-Za-z0-9_]*)$/);
+        if (match && logEmotes[match[2]]) {
+          prefix = match[1];
+          core = match[2];
+          suffix = match[3];
+          url = logEmotes[core];
+        }
+      }
+      if (!url) return part;
+      return (
+        <React.Fragment key={idx}>
+          {prefix}
+          <img
+            src={url}
+            alt={core}
+            title={core}
+            loading="lazy"
+            onError={(ev) => {
+              const span = document.createElement('span');
+              span.textContent = core;
+              ev.currentTarget.replaceWith(span);
+            }}
+            style={{
+              height: '22px',
+              maxWidth: '64px',
+              objectFit: 'contain',
+              verticalAlign: 'middle',
+              margin: '0 2px',
+              display: 'inline-block',
+            }}
+          />
+          {suffix}
+        </React.Fragment>
+      );
+    });
+  };
   const renderUserStats = () => {
     if (!matchedUser) return null;
     
@@ -630,10 +680,10 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
                             {formatLogTime(log.created_at)}
                           </td>
                           <td style={{ fontWeight: 600, fontFamily: 'monospace', color: 'var(--accent-color, #c97cff)', wordBreak: 'break-word' }}>
-                            {log.command}
+                            {renderTextWithEmotes(log.command)}
                           </td>
                           <td style={{ color: log.response ? '#f8f8f2' : 'var(--text-muted)', fontSize: '0.92em', wordBreak: 'break-word' }}>
-                            {log.response || '—'}
+                            {log.response ? renderTextWithEmotes(log.response) : '—'}
                           </td>
                         </tr>
                       ))

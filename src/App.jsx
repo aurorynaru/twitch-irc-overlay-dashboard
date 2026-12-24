@@ -126,7 +126,7 @@ const adminCommands = [
 ];
 
 function App() {
-  const [data, setData] = useState({ defaultCommands: [], customCommands: [], allowedUsers: {}, sounds: [], rewards: {}, emoteModifiers: {}, userStats: [], emoteStats: [], items: {}, rarities: [], inventory: [], activeEffects: [], userModifiers: [], economyRates: null, spamProtectedUsers: {}, cooldowns: { command: {}, playsound: {} } });
+  const [data, setData] = useState({ defaultCommands: [], customCommands: [], allowedUsers: {}, sounds: [], rewards: {}, emoteModifiers: {}, userStats: [], emoteStats: [], emoteUsageStats: [], items: {}, rarities: [], inventory: [], activeEffects: [], userModifiers: [], economyRates: null, spamProtectedUsers: {}, cooldowns: { command: {}, playsound: {} } });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -146,7 +146,8 @@ function App() {
     gamble: { key: 'gamble_points_won', dir: 'desc' },
     bets: { key: 'bets_points_won', dir: 'desc' },
     chatwar: { key: 'chatwar_spent', dir: 'desc' },
-    emotes: { key: 'chatwar_wins', dir: 'desc' }
+    emotes: { key: 'chatwar_wins', dir: 'desc' },
+    emoteUsage: { key: 'usage_count', dir: 'desc' }
   });
   const [copiedId, setCopiedId] = useState(null);
   const [volume, setVolume] = useState(1); // Default 20% volume
@@ -277,6 +278,7 @@ function App() {
           emoteModifiers: configRes.data.emoteModifiers || {},
           userStats: statsRes.data.userStats,
           emoteStats: statsRes.data.emoteStats,
+          emoteUsageStats: statsRes.data.emoteUsageStats || [],
           items: itemsRes.data?.items || {},
           rarities: itemsRes.data?.rarities || [],
           inventory: invRes.data?.inventory || [],
@@ -1103,6 +1105,7 @@ function App() {
               <Leaderboards 
                 userStats={data.userStats} 
                 emoteStats={data.emoteStats} 
+                emoteUsageStats={data.emoteUsageStats}
                 statsSort={statsSort} 
                 setStatsSort={setStatsSort} 
               />
