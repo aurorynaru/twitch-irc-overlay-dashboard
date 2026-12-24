@@ -1,11 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Archive, Clock, Zap, User, Loader2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import axios from 'axios';
+import { Search, Archive, Clock, Zap, User, Loader2, Terminal, RefreshCw } from 'lucide-react';
 
-const UserInventory = ({ inventory = [], items, activeEffects = [], userModifiers = [], pendingFish = [], userStats = [], economyRates, twitchUser, spamProtectedUsers = {} }) => {
+const UserInventory = ({ inventory = [], items, activeEffects = [], userModifiers = [], pendingFish = [], userStats = [], economyRates, twitchUser, spamProtectedUsers = {}, apiUrl = '' }) => {
   const [displaySearch, setDisplaySearch] = useState(twitchUser || '');
   const [search, setSearch] = useState(twitchUser || '');
   const [isSearching, setIsSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState('inventory');
+  const [commandLogs, setCommandLogs] = useState([]);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logsError, setLogsError] = useState('');
+  const [logSearch, setLogSearch] = useState('');
 
   useEffect(() => {
     if (search.trim()) {
@@ -131,6 +137,59 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
   const validEffects = filteredEffects.map(getEffectDisplay).filter(Boolean);
 
   const matchedUser = searchTrimmed ? userStats.find(u => u.username && u.username.toLowerCase().includes(searchTrimmed)) : null;
+  const targetLogUsername = matchedUser ? matchedUser.username : searchTrimmed;
+
+  const fetchCommandLogs = useCallback(async () => {
+    if (!targetLogUsername || !apiUrl) {
+      setCommandLogs([]);
+      return;
+    }
+    setLogsLoading(true);
+    setLogsError('');
+    try {
+      const cleanUrl = apiUrl.replace(/\/$/, '');
+      const res = await axios.get(
+        `${cleanUrl}/api/dashboard/user-logs/${encodeURIComponent(targetLogUsername)}?limit=100`
+      );
+      if (res.data && res.data.success) {
+        setCommandLogs(res.data.logs || []);
+      } else {
+        setLogsError((res.data && res.data.error) || 'Failed to load command logs.');
+      }
+    } catch (err) {
+      setLogsError('Could not fetch command logs.');
+    } finally {
+      setLogsLoading(false);
+    }
+  }, [targetLogUsername, apiUrl]);
+
+  useEffect(() => {
+    if (activeSubTab === 'commands' && targetLogUsername) {
+      fetchCommandLogs();
+    }
+  }, [activeSubTab, targetLogUsername, fetchCommandLogs]);
+
+  const formatLogTime = (ts) => {
+    if (!ts) return '';
+    const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+    if (diffSec < 60) return `${diffSec}s ago`;
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay < 7) return `${diffDay}d ago`;
+    return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  };
+
+  const logSearchTrimmed = logSearch.trim().toLowerCase();
+  const filteredCommandLogs = commandLogs.filter((log) => {
+    if (!logSearchTrimmed) return true;
+    return (
+      (log.command && log.command.toLowerCase().includes(logSearchTrimmed)) ||
+      (log.response && log.response.toLowerCase().includes(logSearchTrimmed))
+    );
+  });
   const renderUserStats = () => {
     if (!matchedUser) return null;
     
@@ -381,79 +440,208 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
               </div>
             )}
 
-            {/* Inventory Controls */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px', marginBottom: '15px', marginTop: '20px' }}>
-              <div className="search-bar" style={{ width: '250px', margin: 0 }}>
-                <Search size={20} />
-                <input 
-                  type="text" 
-                  placeholder="Search item name..." 
-                  value={itemSearch}
-                  onChange={e => setItemSearch(e.target.value)}
-                />
+            {/* Inventory & Commands Controls */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '15px', marginBottom: '15px', marginTop: '20px' }}>
+              {activeSubTab === 'inventory' ? (
+                <>
+                  <div className="search-bar" style={{ width: '250px', margin: 0 }}>
+                    <Search size={20} />
+                    <input 
+                      type="text" 
+                      placeholder="Search item name..." 
+                      value={itemSearch}
+                      onChange={e => setItemSearch(e.target.value)}
+                    />
+                  </div>
+                  <select 
+                    className="nav-dropdown" 
+                    style={{ margin: 0, padding: '8px 12px' }}
+                    value={rarityFilter}
+                    onChange={e => setRarityFilter(e.target.value)}
+                  >
+                    <option value="All">All Rarities</option>
+                    <option value="Common">Common</option>
+                    <option value="Uncommon">Uncommon</option>
+                    <option value="Rare">Rare</option>
+                    <option value="Legendary">Legendary</option>
+                  </select>
+                  <select 
+                    className="nav-dropdown" 
+                    style={{ margin: 0, padding: '8px 12px' }}
+                    value={effectFilter}
+                    onChange={e => setEffectFilter(e.target.value)}
+                  >
+                    {Array.from(effectTypes).map(type => (
+                      <option key={type} value={type}>{type === 'All' ? 'All Effects' : type}</option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <>
+                  <div className="search-bar" style={{ width: '280px', margin: 0 }}>
+                    <Search size={20} />
+                    <input
+                      type="text"
+                      placeholder="Search commands or responses..."
+                      value={logSearch}
+                      onChange={e => setLogSearch(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    onClick={fetchCommandLogs}
+                    disabled={logsLoading}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 14px',
+                      background: 'var(--panel-bg)',
+                      color: 'white',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '8px',
+                      cursor: logsLoading ? 'default' : 'pointer',
+                      fontSize: '14px',
+                    }}
+                    title="Refresh command logs"
+                  >
+                    <RefreshCw size={15} style={logsLoading ? { animation: 'spin-loader 1s linear infinite' } : undefined} />
+                    Refresh
+                  </button>
+                </>
+              )}
+
+              {/* Sub-tab switcher on the right side of All Effects */}
+              <div style={{ display: 'inline-flex', gap: '8px', alignItems: 'center' }}>
+                <button
+                  onClick={() => setActiveSubTab('inventory')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    border: `1px solid ${activeSubTab === 'inventory' ? 'var(--accent, #c97cff)' : 'var(--border-color)'}`,
+                    background: activeSubTab === 'inventory' ? 'rgba(201, 124, 255, 0.2)' : 'var(--panel-bg)',
+                    color: activeSubTab === 'inventory' ? '#fff' : 'var(--text-muted)',
+                    cursor: 'pointer',
+                    fontWeight: activeSubTab === 'inventory' ? 600 : 400,
+                    fontSize: '14px',
+                  }}
+                >
+                  <Archive size={16} /> Inventory
+                </button>
+                <button
+                  onClick={() => setActiveSubTab('commands')}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 14px',
+                    borderRadius: '8px',
+                    border: `1px solid ${activeSubTab === 'commands' ? 'var(--accent, #c97cff)' : 'var(--border-color)'}`,
+                    background: activeSubTab === 'commands' ? 'rgba(201, 124, 255, 0.2)' : 'var(--panel-bg)',
+                    color: activeSubTab === 'commands' ? '#fff' : 'var(--text-muted)',
+                    cursor: 'pointer',
+                    fontWeight: activeSubTab === 'commands' ? 600 : 400,
+                    fontSize: '14px',
+                  }}
+                >
+                  <Terminal size={16} /> Commands Used
+                </button>
               </div>
-              <select 
-                className="nav-dropdown" 
-                style={{ margin: 0, padding: '8px 12px' }}
-                value={rarityFilter}
-                onChange={e => setRarityFilter(e.target.value)}
-              >
-                <option value="All">All Rarities</option>
-                <option value="Common">Common</option>
-                <option value="Uncommon">Uncommon</option>
-                <option value="Rare">Rare</option>
-                <option value="Legendary">Legendary</option>
-              </select>
-              <select 
-                className="nav-dropdown" 
-                style={{ margin: 0, padding: '8px 12px' }}
-                value={effectFilter}
-                onChange={e => setEffectFilter(e.target.value)}
-              >
-                {Array.from(effectTypes).map(type => (
-                  <option key={type} value={type}>{type === 'All' ? 'All Effects' : type}</option>
-                ))}
-              </select>
             </div>
 
-            {/* Inventory Table */}
-            <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
-              <table className="stats-table">
-                <thead>
-                  <tr>
-                    <th>User</th>
-                    <th>Item Name</th>
-                    <th>Description</th>
-                    <th>Rarity</th>
-                    <th style={{ textAlign: 'right' }}>Quantity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredInventory.map((item, i) => (
-                    <tr key={i}>
-                      <td style={{ color: 'var(--text-muted)' }}>{item.username}</td>
-                      <td style={{ fontWeight: 'bold' }}>{getProperName(item.item_name)}</td>
-                      <td style={{ color: 'var(--text-muted)', fontSize: '0.9em' }}>
-                        {getDescription(item.item_name)}
-                      </td>
-                      <td>
-                        <span className={`rarity-badge rarity-${getRarity(item.item_name).toLowerCase()}`}>
-                          {getRarity(item.item_name)}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'right', fontWeight: 'bold', color: 'var(--success-color, #4ade80)' }}>x{item.quantity}</td>
-                    </tr>
-                  ))}
-                  {filteredInventory.length === 0 && (
+            {activeSubTab === 'inventory' ? (
+              /* Inventory Table */
+              <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
+                <table className="stats-table">
+                  <thead>
                     <tr>
-                      <td colSpan="5" style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
-                        No inventory items found for this user.
-                      </td>
+                      <th>User</th>
+                      <th>Item Name</th>
+                      <th>Description</th>
+                      <th>Rarity</th>
+                      <th style={{ textAlign: 'right' }}>Quantity</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {filteredInventory.map((item, i) => (
+                      <tr key={i}>
+                        <td style={{ color: 'var(--text-muted)' }}>{item.username}</td>
+                        <td style={{ fontWeight: 'bold' }}>{getProperName(item.item_name)}</td>
+                        <td style={{ color: 'var(--text-muted)', fontSize: '0.9em' }}>
+                          {getDescription(item.item_name)}
+                        </td>
+                        <td>
+                          <span className={`rarity-badge rarity-${getRarity(item.item_name).toLowerCase()}`}>
+                            {getRarity(item.item_name)}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'right', fontWeight: 'bold', color: 'var(--success-color, #4ade80)' }}>x{item.quantity}</td>
+                      </tr>
+                    ))}
+                    {filteredInventory.length === 0 && (
+                      <tr>
+                        <td colSpan="5" style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)' }}>
+                          No inventory items found for this user.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              /* Commands Used Table */
+              <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
+                <table className="stats-table">
+                  <thead>
+                    <tr>
+                      <th style={{ width: '130px' }}>Time</th>
+                      <th style={{ width: '32%' }}>Command Used</th>
+                      <th>Bot Response</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {logsLoading && commandLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan="3" style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                          Loading command history...
+                        </td>
+                      </tr>
+                    ) : logsError ? (
+                      <tr>
+                        <td colSpan="3" style={{ textAlign: 'center', padding: '24px', color: '#ef4444' }}>
+                          {logsError}
+                        </td>
+                      </tr>
+                    ) : filteredCommandLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan="3" style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                          No recent commands logged for this user yet.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredCommandLogs.map((log) => (
+                        <tr key={log.id}>
+                          <td
+                            style={{ color: 'var(--text-muted)', fontSize: '0.88em', whiteSpace: 'nowrap' }}
+                            title={log.created_at ? new Date(log.created_at).toLocaleString() : ''}
+                          >
+                            {formatLogTime(log.created_at)}
+                          </td>
+                          <td style={{ fontWeight: 600, fontFamily: 'monospace', color: 'var(--accent-color, #c97cff)', wordBreak: 'break-word' }}>
+                            {log.command}
+                          </td>
+                          <td style={{ color: log.response ? '#f8f8f2' : 'var(--text-muted)', fontSize: '0.92em', wordBreak: 'break-word' }}>
+                            {log.response || '—'}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
       </div>

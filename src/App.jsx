@@ -71,7 +71,7 @@ const commandInstructions = {
   '!removebet': 'Remove your bet and get a refund while betting is still open. Usage: !removebet',
   '!triviastart': 'Start a trivia game in chat. Usage: !triviastart',
   '!triviastop': 'Stop the current trivia game. Usage: !triviastop',
-  '!lastseen': 'See how long ago a user last chatted and what they said (commands are ignored). Usage: !lastseen <username> | Example: !lastseen @username',
+  '!lastseen': 'See how long ago a user last chatted and what they said (commands included). Usage: !lastseen <username> | Example: !lastseen @username',
   '!emotecount': 'See how many times an emote has been used in chat (Twitch, 7TV, BTTV and FFZ emotes). Usage: !emotecount <emote> | Example: !emotecount Kappa',
 };
 
@@ -1119,7 +1119,7 @@ function App() {
         )}
 
         {activeTab === 'inventory' && (
-            <UserInventory inventory={data.inventory} items={data.items} activeEffects={data.activeEffects} userModifiers={data.userModifiers} pendingFish={data.pendingFish} userStats={data.userStats} economyRates={data.economyRates} twitchUser={twitchUser} spamProtectedUsers={data.spamProtectedUsers} />
+            <UserInventory inventory={data.inventory} items={data.items} activeEffects={data.activeEffects} userModifiers={data.userModifiers} pendingFish={data.pendingFish} userStats={data.userStats} economyRates={data.economyRates} twitchUser={twitchUser} spamProtectedUsers={data.spamProtectedUsers} apiUrl={apiUrl} />
           )}
 
         {activeTab === 'patch-notes' && (
