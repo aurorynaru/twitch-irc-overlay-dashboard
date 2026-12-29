@@ -338,8 +338,23 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
             <div style={{ fontSize: '1.1em', fontWeight: 'bold', color: '#60a5fa' }}>+{rareChance}%</div>
           </div>
           <div style={{ flex: 1, minWidth: '150px' }}>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.85em' }}>Next Level In</div>
-            <div style={{ fontSize: '1.1em', fontWeight: 'bold' }}>{xpNeeded.toLocaleString()} XP</div>
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.85em' }}>
+              {economyRates?.levelCap && lvl >= economyRates.levelCap.currentCap ? 'Level Cap Status' : 'Next Level In'}
+            </div>
+            {economyRates?.levelCap && lvl >= economyRates.levelCap.currentCap ? (
+              <div style={{ fontSize: '1.05em', fontWeight: 'bold', color: '#fbbf24' }}>
+                Cap: Lvl {economyRates.levelCap.currentCap} ({economyRates.levelCap.usersAtCap}/{economyRates.levelCap.usersRequired} for Lvl {economyRates.levelCap.nextCap})
+              </div>
+            ) : (
+              <div style={{ fontSize: '1.1em', fontWeight: 'bold' }}>
+                {xpNeeded.toLocaleString()} XP
+                {economyRates?.levelCap && (
+                  <span style={{ fontSize: '0.78em', fontWeight: 'normal', color: 'var(--text-muted)', marginLeft: '6px' }}>
+                    (Cap: Lvl {economyRates.levelCap.currentCap})
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

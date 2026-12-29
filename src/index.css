@@ -611,3 +611,64 @@ body {
 .emote-name-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(191, 148, 255, 0.75);
 }
+
+.level-cap-marquee-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(191, 148, 255, 0.25);
+  border-radius: 8px;
+  padding: 8px 12px;
+  overflow: hidden;
+}
+
+.level-cap-marquee-label {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fbbf24;
+  white-space: nowrap;
+}
+
+.level-cap-marquee {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+}
+
+.level-cap-marquee-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  animation: level-cap-scroll 18s linear infinite;
+}
+
+.level-cap-marquee:hover .level-cap-marquee-track {
+  animation-play-state: paused;
+}
+
+.level-cap-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(191, 148, 255, 0.14);
+  border: 1px solid rgba(191, 148, 255, 0.35);
+  color: #f8f8f2;
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+@keyframes level-cap-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}

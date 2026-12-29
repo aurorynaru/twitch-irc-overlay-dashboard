@@ -533,6 +533,81 @@ function App() {
         <>
           {activeTab === 'home' && (
             <>
+              {data.economyRates?.levelCap && (() => {
+                const lc = data.economyRates.levelCap;
+                const maxLevelUsers = (data.userStats || [])
+                  .filter(u => (u.level || 1) >= lc.currentCap)
+                  .sort((a, b) => (b.xp || 0) - (a.xp || 0) || (a.username || '').localeCompare(b.username || ''));
+                const progressPct = Math.min(100, Math.round((lc.usersAtCap / Math.max(1, lc.usersRequired)) * 100));
+                const marqueeItems = maxLevelUsers.length > 0 ? [...maxLevelUsers, ...maxLevelUsers] : [];
+                const marqueeDuration = Math.max(14, maxLevelUsers.length * 4);
+
+                return (
+                  <div
+                    className="card"
+                    style={{
+                      marginBottom: '24px',
+                      padding: '20px',
+                      background: 'linear-gradient(135deg, rgba(191, 148, 255, 0.12), rgba(124, 58, 237, 0.08))',
+                      border: '1px solid var(--accent, #bf94ff)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                        <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--accent, #bf94ff)' }}>
+                          🏆 Global Level Cap: Level {lc.currentCap}
+                        </h3>
+                        <span style={{ fontSize: '0.82rem', padding: '3px 10px', borderRadius: '999px', background: 'rgba(251, 191, 36, 0.15)', border: '1px solid rgba(251, 191, 36, 0.45)', color: '#fbbf24', fontWeight: 600 }}>
+                          Next Unlock: Level {lc.nextCap} (+{lc.step})
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#fff' }}>
+                        {lc.usersAtCap} / {lc.usersRequired} users at Level {lc.currentCap}+ ({progressPct}%)
+                      </span>
+                    </div>
+
+                    <div style={{ width: '100%', height: '10px', background: 'rgba(0, 0, 0, 0.35)', borderRadius: '999px', overflow: 'hidden', marginBottom: '10px' }}>
+                      <div
+                        style={{
+                          width: `${progressPct}%`,
+                          height: '100%',
+                          background: 'linear-gradient(90deg, #9147ff, #bf94ff, #fbbf24)',
+                          borderRadius: '999px',
+                          transition: 'width 0.4s ease',
+                        }}
+                      />
+                    </div>
+
+                    <p style={{ margin: '0 0 14px 0', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                      Starts at Level {lc.baseCap} and rises by +{lc.step} each milestone. Required users double every milestone{lc.maxUsers > 0 ? ` (capped at ${lc.maxUsers} users)` : ''}.
+                    </p>
+
+                    {maxLevelUsers.length > 0 ? (
+                      <div className="level-cap-marquee-wrapper">
+                        <span className="level-cap-marquee-label">Max Level ({lc.currentCap}):</span>
+                        <div className="level-cap-marquee">
+                          <div
+                            className="level-cap-marquee-track"
+                            style={{ animationDuration: `${marqueeDuration}s` }}
+                          >
+                            {marqueeItems.map((u, idx) => (
+                              <span key={`${u.username}-${idx}`} className="level-cap-user-pill">
+                                👑 <strong>{u.username}</strong>
+                                <span style={{ color: '#fbbf24', fontSize: '0.85em' }}>Lvl {u.level}</span>
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                        No users have reached Level {lc.currentCap} yet — be the first to help unlock Level {lc.nextCap}!
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {(() => {
                 const activeGlobalCooldowns = [];
                 if (data.cooldowns?.command) {
@@ -928,6 +1003,28 @@ function App() {
                   <h3 className="card-title" style={{ margin: 0, paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>What does leveling do?</h3>
                   <div className="card-body" style={{ marginTop: '10px' }}>
                     <p style={{ margin: 0 }}>Levels increase the amount of points you earn (except for gambling, subs, resubs, bits, and redeeming watch streaks). It also increases your chance to catch legendary fish and rare fish per level.</p>
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3 className="card-title" style={{ margin: 0, paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>How does the Max Level Cap system work?</h3>
+                  <div className="card-body" style={{ marginTop: '10px' }}>
+                    {(() => {
+                      const lc = data.economyRates?.levelCap;
+                      const baseCap = lc?.baseCap ?? 100;
+                      const step = lc?.step ?? 10;
+                      const maxUsers = lc?.maxUsers ?? 16;
+                      const currentCap = lc?.currentCap ?? baseCap;
+                      const nextCap = lc?.nextCap ?? (currentCap + step);
+                      return (
+                        <ul style={{ margin: 0, paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <li><strong>Community-Unlocked Cap:</strong> Everyone shares a global max level starting at <strong>Level {baseCap}</strong> (currently <strong>Level {currentCap}</strong>).</li>
+                          <li><strong>Raising the Cap:</strong> When enough users reach the current cap, the max level increases by <strong>+{step} levels</strong> for everyone (next unlock: <strong>Level {nextCap}</strong>).</li>
+                          <li><strong>Scaling Requirement:</strong> The number of users needed at the cap <strong>doubles</strong> each milestone (1 → 2 → 4 → 8{maxUsers > 0 ? ` → up to ${maxUsers} max` : ' → ...'}).</li>
+                          <li><strong>No Wasted Points:</strong> Running <code>!lvlup all</code> automatically stops at the current cap and only spends the exact points needed—any leftover points stay in your balance.</li>
+                        </ul>
+                      );
+                    })()}
                   </div>
                 </div>
 
