@@ -336,9 +336,15 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
             )}
           </div>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <a
+              href={`https://www.twitch.tv/${encodeURIComponent(displayName.toLowerCase())}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="profile-username-link"
+              title={`Open ${displayName} on Twitch`}
+            >
               {displayName}
-            </div>
+            </a>
             {matchedUser ? (
               <div style={{ fontSize: '0.8rem', color: '#fbbf24', fontWeight: 600 }}>
                 Rank #{globalRank} {atLevelCap ? `· Cap Lvl ${economyRates.levelCap.currentCap}` : ''}
