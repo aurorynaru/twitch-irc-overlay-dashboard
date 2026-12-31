@@ -52,7 +52,8 @@ const PatchNotes = () => {
 
           <h4 className="pn-group">Dashboard Revamp</h4>
           <ul className="pn-list">
-            <li><strong>Direct Routes:</strong> Added per-category URLs (<code>/playsounds</code>, <code>/leaderboards</code>, <code>/items</code>, <code>/users/&lt;username&gt;</code>, <code>/contribute</code>, <code>/patch-notes</code>).</li>
+            <li><strong>Direct Routes:</strong> Added per-category URLs (<code>/playsounds</code>, <code>/leaderboards</code>, <code>/items</code>, <code>/users/&lt;username&gt;</code>, <code>/contribute</code>, <code>/feedback</code>, <code>/patch-notes</code>).</li>
+            <li><strong>Feedback Page:</strong> Added a public <code>/feedback</code> board where logged-in Twitch users can post suggestions or bug reports (with optional anonymous display), upvote or downvote posts, filter by category and status, and read admin notes.</li>
             <li><strong>New Navigation &amp; Layouts:</strong> Replaced the header dropdown with a two-tier horizontal tab bar and redesigned Home, User Profiles (sticky profile sidebar and scrollable tables), and Leaderboards (clickable #1 leader cards and single sortable table).</li>
           </ul>
         </div>
