@@ -506,7 +506,7 @@ function App() {
             className="brand-link"
             onClick={() => setActiveTab('home')}
           >
-            <span className="brand-dot" aria-hidden="true" />
+            <img src="/favicon.png" alt="AdmiralClanker" className="brand-logo" />
             <span>AdmiralClanker</span>
           </button>
 

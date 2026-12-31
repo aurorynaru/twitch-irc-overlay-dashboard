@@ -60,12 +60,12 @@ body {
   white-space: nowrap;
 }
 
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
+.brand-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
   flex-shrink: 0;
+  display: block;
 }
 
 .utility-right {
