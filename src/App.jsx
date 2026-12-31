@@ -5,6 +5,7 @@ import Leaderboards from './components/Leaderboards';
 import ItemsDirectory from './components/ItemsDirectory';
 import Submissions from './components/Submissions';
 import UserInventory from './components/UserInventory';
+import Feedback from './components/Feedback';
 import PatchNotes from './components/PatchNotes';
 import { pitchShiftBuffer } from './pitchShift';
 
@@ -136,6 +137,7 @@ const TAB_TO_PATH = {
   items: '/items',
   inventory: '/users',
   contribute: '/contribute',
+  feedback: '/feedback',
   'patch-notes': '/patch-notes',
 };
 
@@ -146,6 +148,7 @@ const NAV_ITEMS = [
   { id: 'items', label: 'Items' },
   { id: 'inventory', label: 'Users' },
   { id: 'contribute', label: 'Contribute' },
+  { id: 'feedback', label: 'Feedback' },
   { id: 'patch-notes', label: 'Patch Notes' },
 ];
 
@@ -157,6 +160,7 @@ function parseRouteFromPath(pathname) {
   if (lower === '/leaderboards' || lower === '/stats') return { tab: 'stats', username: '' };
   if (lower === '/items') return { tab: 'items', username: '' };
   if (lower === '/contribute') return { tab: 'contribute', username: '' };
+  if (lower === '/feedback') return { tab: 'feedback', username: '' };
   if (lower === '/patch-notes') return { tab: 'patch-notes', username: '' };
   if (lower === '/users' || lower === '/inventory') return { tab: 'inventory', username: '' };
   if (lower.startsWith('/users/')) {
@@ -1435,6 +1439,15 @@ function App() {
           {activeTab === 'contribute' && (
           <Submissions twitchUser={twitchUser} twitchToken={twitchToken} apiUrl={apiUrl} />
         )}
+
+        {activeTab === 'feedback' && (
+            <Feedback
+              twitchUser={twitchUser}
+              twitchToken={twitchToken}
+              twitchClientId={twitchClientId}
+              apiUrl={apiUrl}
+            />
+          )}
 
         {activeTab === 'inventory' && (
             <UserInventory inventory={data.inventory} items={data.items} activeEffects={data.activeEffects} userModifiers={data.userModifiers} pendingFish={data.pendingFish} userStats={data.userStats} economyRates={data.economyRates} twitchUser={twitchUser} spamProtectedUsers={data.spamProtectedUsers} apiUrl={apiUrl} initialUsername={routeUsername} />
