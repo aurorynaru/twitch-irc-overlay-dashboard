@@ -601,7 +601,106 @@ function App() {
       {error && <div className="error-message">{error}</div>}
 
       {loading ? (
-        <div className="loading">Connecting to server...</div>
+        <div className="skeleton-page" aria-busy="true" aria-label="Loading dashboard">
+          {activeTab === 'stats' ? (
+            <>
+              <div className="lb-top-row">
+                <div className="skeleton-box" style={{ width: '160px', height: '28px' }} />
+                <div className="skeleton-box" style={{ width: '280px', height: '38px' }} />
+              </div>
+              <div className="lb-summary-grid">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="skeleton-card" style={{ padding: '14px' }}>
+                    <div className="skeleton-box" style={{ width: '55%', height: '12px', marginBottom: '10px' }} />
+                    <div className="skeleton-box" style={{ width: '80%', height: '16px', marginBottom: '8px' }} />
+                    <div className="skeleton-box" style={{ width: '45%', height: '13px' }} />
+                  </div>
+                ))}
+              </div>
+              <div className="lb-pill-row">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="skeleton-box" style={{ width: '82px', height: '32px', borderRadius: '8px' }} />
+                ))}
+              </div>
+              <div className="skeleton-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <div key={i} className="skeleton-box" style={{ width: '100%', height: '34px' }} />
+                ))}
+              </div>
+            </>
+          ) : activeTab === 'inventory' ? (
+            <>
+              <div className="profile-top-header">
+                <div className="skeleton-box" style={{ width: '170px', height: '28px' }} />
+                <div className="skeleton-box" style={{ width: '320px', height: '38px' }} />
+              </div>
+              <div className="profile-split">
+                <div className="skeleton-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div className="skeleton-box" style={{ width: '44px', height: '44px', borderRadius: '50%' }} />
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div className="skeleton-box" style={{ width: '70%', height: '16px' }} />
+                      <div className="skeleton-box" style={{ width: '45%', height: '12px' }} />
+                    </div>
+                  </div>
+                  <div className="profile-kpi-grid">
+                    {[0, 1, 2, 3].map((i) => (
+                      <div key={i} className="skeleton-box" style={{ height: '58px', borderRadius: '8px' }} />
+                    ))}
+                  </div>
+                  {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="skeleton-box" style={{ width: '100%', height: '18px' }} />
+                  ))}
+                </div>
+                <div className="skeleton-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                  <div style={{ display: 'flex', gap: '12px' }}>
+                    <div className="skeleton-box" style={{ width: '110px', height: '28px' }} />
+                    <div className="skeleton-box" style={{ width: '110px', height: '28px' }} />
+                    <div className="skeleton-box" style={{ width: '120px', height: '28px' }} />
+                  </div>
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className="skeleton-box" style={{ width: '100%', height: '38px' }} />
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {activeTab === 'home' && (
+                <div className="home-overview-row">
+                  <div className="skeleton-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}>
+                      <div className="skeleton-box" style={{ width: '240px', height: '20px' }} />
+                      <div className="skeleton-box" style={{ width: '130px', height: '18px' }} />
+                    </div>
+                    <div className="skeleton-box" style={{ width: '100%', height: '8px', borderRadius: '999px' }} />
+                    <div className="skeleton-box" style={{ width: '100%', height: '34px', borderRadius: '8px' }} />
+                  </div>
+                  <div className="skeleton-card" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div className="skeleton-box" style={{ width: '65%', height: '18px' }} />
+                    <div className="skeleton-box" style={{ width: '90%', height: '14px' }} />
+                    <div className="skeleton-box" style={{ width: '75%', height: '14px' }} />
+                  </div>
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: '14px', marginBottom: '18px', borderBottom: '1px solid var(--border-color)', paddingBottom: '10px' }}>
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <div key={i} className="skeleton-box" style={{ width: '110px', height: '24px' }} />
+                ))}
+              </div>
+              <div className="grid">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="skeleton-card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div className="skeleton-box" style={{ width: '48%', height: '20px' }} />
+                    <div className="skeleton-box" style={{ width: '100%', height: '42px' }} />
+                    <div className="skeleton-box" style={{ width: '80%', height: '14px' }} />
+                    <div className="skeleton-box" style={{ width: '65%', height: '14px' }} />
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       ) : (
         <>
           {activeTab === 'home' && (
