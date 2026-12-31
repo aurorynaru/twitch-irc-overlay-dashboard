@@ -20,6 +20,7 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
   const [logsLoading, setLogsLoading] = useState(false);
   const [logsError, setLogsError] = useState('');
   const [logSearch, setLogSearch] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState(null);
 
   useEffect(() => {
     if (search.trim()) {
@@ -178,6 +179,29 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
     }
   }, [activeSubTab, targetLogUsername, fetchCommandLogs]);
 
+  useEffect(() => {
+    if (!targetLogUsername || !apiUrl) {
+      setAvatarUrl(null);
+      return;
+    }
+    let ignore = false;
+    setAvatarUrl(null);
+    const cleanUrl = apiUrl.replace(/\/$/, '');
+    axios
+      .get(`${cleanUrl}/api/dashboard/user-avatar/${encodeURIComponent(targetLogUsername)}`)
+      .then((res) => {
+        if (!ignore && res.data && res.data.success) {
+          setAvatarUrl(res.data.avatarUrl || null);
+        }
+      })
+      .catch(() => {
+        if (!ignore) setAvatarUrl(null);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [targetLogUsername, apiUrl]);
+
   const formatLogTime = (ts) => {
     if (!ts) return '';
     const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
@@ -299,7 +323,18 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
     return (
       <aside className="profile-sidebar">
         <div className="profile-avatar-row">
-          <div className="profile-avatar">{initial}</div>
+          <div className="profile-avatar">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={displayName}
+                className="profile-avatar-img"
+                onError={() => setAvatarUrl(null)}
+              />
+            ) : (
+              initial
+            )}
+          </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {displayName}
