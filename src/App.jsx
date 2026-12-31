@@ -84,6 +84,7 @@ const builtInAliases = {
   '!givepts': '!givepoints',
   '!startbet': '!betstart',
   '!stopbet': '!betstop',
+  '!closebet': '!betstop',
   '!checkbet': '!betstatus',
   '!statusbet': '!betstatus',
   '!editpoint': '!editpoints',
@@ -128,14 +129,63 @@ const adminCommands = [
   '!enableemote', '!disablemodifier', '!enablemodifier', '!blacklisted'
 ];
 
+const TAB_TO_PATH = {
+  home: '/',
+  sounds: '/playsounds',
+  stats: '/leaderboards',
+  items: '/items',
+  inventory: '/users',
+  contribute: '/contribute',
+  'patch-notes': '/patch-notes',
+};
+
+const NAV_ITEMS = [
+  { id: 'home', label: 'Home' },
+  { id: 'sounds', label: 'Playsounds' },
+  { id: 'stats', label: 'Leaderboards' },
+  { id: 'items', label: 'Items' },
+  { id: 'inventory', label: 'Users' },
+  { id: 'contribute', label: 'Contribute' },
+  { id: 'patch-notes', label: 'Patch Notes' },
+];
+
+function parseRouteFromPath(pathname) {
+  const clean = (pathname || '/').replace(/\/+$/, '') || '/';
+  const lower = clean.toLowerCase();
+  if (lower === '/' || lower === '/home' || lower === '/commands') return { tab: 'home', username: '' };
+  if (lower === '/playsounds' || lower === '/sounds') return { tab: 'sounds', username: '' };
+  if (lower === '/leaderboards' || lower === '/stats') return { tab: 'stats', username: '' };
+  if (lower === '/items') return { tab: 'items', username: '' };
+  if (lower === '/contribute') return { tab: 'contribute', username: '' };
+  if (lower === '/patch-notes') return { tab: 'patch-notes', username: '' };
+  if (lower === '/users' || lower === '/inventory') return { tab: 'inventory', username: '' };
+  if (lower.startsWith('/users/')) {
+    const userPart = decodeURIComponent(clean.slice('/users/'.length).split('/')[0] || '');
+    return { tab: 'inventory', username: userPart };
+  }
+  return { tab: 'home', username: '' };
+}
+
 function App() {
+  const initialRoute = parseRouteFromPath(window.location.pathname);
   const [data, setData] = useState({ defaultCommands: [], customCommands: [], allowedUsers: {}, sounds: [], rewards: {}, emoteModifiers: {}, userStats: [], emoteStats: [], emoteUsageStats: [], items: {}, rarities: [], inventory: [], activeEffects: [], userModifiers: [], economyRates: null, spamProtectedUsers: {}, cooldowns: { command: {}, playsound: {} } });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_API_URL); 
   const [collapsed, setCollapsed] = useState({ builtIn: false, admin: true, custom: true, sounds: false, stats: false, items: false, inventory: false, faq: false });
-  const [activeTab, setActiveTab] = useState('home');
+  const [homeSection, setHomeSection] = useState('user');
+  const [activeTab, setActiveTabState] = useState(initialRoute.tab);
+  const [routeUsername, setRouteUsername] = useState(initialRoute.username);
+
+  const setActiveTab = (tab) => {
+    setActiveTabState(tab);
+    const nextPath = TAB_TO_PATH[tab] || '/';
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
+    if (tab !== 'inventory') setRouteUsername('');
+  };
   const [twitchToken, setTwitchToken] = useState(localStorage.getItem('twitchToken') || null);
   const [twitchUser, setTwitchUser] = useState(null);
   const [twitchClientId, setTwitchClientId] = useState(null);
@@ -180,12 +230,26 @@ function App() {
       if (token) {
         localStorage.setItem('twitchToken', token);
         setTwitchToken(token);
-        window.history.replaceState(null, '', window.location.pathname);
+        const returnPath = sessionStorage.getItem('twitchOAuthReturnPath');
+        sessionStorage.removeItem('twitchOAuthReturnPath');
+        const targetPath = (returnPath && returnPath.startsWith('/')) ? returnPath : window.location.pathname;
+        window.history.replaceState(null, '', targetPath);
+        const restored = parseRouteFromPath(targetPath);
+        setActiveTabState(restored.tab);
+        setRouteUsername(restored.username);
       }
     }
 
+    const handlePopState = () => {
+      const parsed = parseRouteFromPath(window.location.pathname);
+      setActiveTabState(parsed.tab);
+      setRouteUsername(parsed.username);
+    };
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       clearInterval(timeInterval);
+      window.removeEventListener('popstate', handlePopState);
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
@@ -434,96 +498,105 @@ function App() {
     });
 
   return (
-    <div className="dashboard-container">
-      <div className="sticky-header">
-        <div className="nav-tabs">
-          <select 
-            className="nav-dropdown" 
-            value={activeTab} 
-            onChange={(e) => setActiveTab(e.target.value)}
+    <div className="app-shell">
+      <header className="top-shell">
+        <div className="utility-bar">
+          <button
+            type="button"
+            className="brand-link"
+            onClick={() => setActiveTab('home')}
           >
-            <option value="home">Home</option>
-            <option value="sounds">Playsounds</option>
-            <option value="stats">Leaderboards</option>
-            <option value="items">Items</option>
-            <option value="inventory">Users</option>
-            <option value="contribute">Contribute</option>
-            <option value="patch-notes">Patch Notes</option>
-          </select>
-        </div>
-        
-        <div className="header-controls">
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', width: '100%' }}>
-            <button 
-              className="play-button" 
-              style={{ width: '40px', height: '40px', padding: 0, flexShrink: 0 }} 
-              onClick={() => fetchData(apiUrl)} 
-              title="Refresh Data"
-            >
-              <RefreshCw size={20} className={loading ? "spin" : ""} style={{ marginLeft: 0 }} />
-            </button>
-            <div className="volume-control" style={{ flexGrow: 1 }}>
-              <Volume2 size={24} color="#bf94ff" />
-              <input 
-                type="range" 
-                min="0" max="1" step="0.01" 
-                value={volume} 
+            <span className="brand-dot" aria-hidden="true" />
+            <span>AdmiralClanker</span>
+          </button>
+
+          <div className="utility-right">
+            <div className="search-bar">
+              <Search size={16} />
+              <input
+                type="text"
+                placeholder="Search commands, sounds..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+
+            <div className="volume-control">
+              <Volume2 size={18} color="#bf94ff" />
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.01"
+                value={volume}
                 onChange={(e) => setVolume(parseFloat(e.target.value))}
               />
               <span>{Math.round(volume * 100)}%</span>
             </div>
-          </div>
 
-      
-          <div className="search-bar">
-            <Search size={20} />
-            <input 
-              type="text" 
-              placeholder="Search..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
+            <button
+              type="button"
+              className="refresh-btn"
+              onClick={() => fetchData(apiUrl)}
+              title="Refresh Data"
+            >
+              <RefreshCw size={15} className={loading ? 'spin' : ''} />
+              <span>Refresh</span>
+            </button>
 
-              <div className="twitch-auth" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            {twitchUser ? (
-              <>
-                <span style={{ color: 'white', fontWeight: 'bold' }}>{twitchUser}</span>
-                <button 
+            <div className="twitch-auth" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {twitchUser ? (
+                <>
+                  <span style={{ color: 'var(--text-main)', fontWeight: 600, fontSize: '0.9rem' }}>{twitchUser}</span>
+                  <button
+                    type="button"
+                    className="logout-btn"
+                    onClick={() => {
+                      localStorage.removeItem('twitchToken');
+                      setTwitchToken(null);
+                      setTwitchUser(null);
+                    }}
+                  >
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <a
+                  href={twitchClientId ? `https://id.twitch.tv/oauth2/authorize?client_id=${twitchClientId}&redirect_uri=${encodeURIComponent(window.location.origin + '/')}&response_type=token&scope=&force_verify=false` : '#'}
                   onClick={() => {
-                    localStorage.removeItem('twitchToken');
-                    setTwitchToken(null);
-                    setTwitchUser(null);
+                    try {
+                      sessionStorage.setItem('twitchOAuthReturnPath', window.location.pathname);
+                    } catch {}
                   }}
-                  style={{ padding: '8px 12px', background: '#333', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
-                >Logout</button>
-              </>
-            ) : (
-              <a 
-                href={twitchClientId ? `https://id.twitch.tv/oauth2/authorize?client_id=${twitchClientId}&redirect_uri=${encodeURIComponent(window.location.origin + window.location.pathname)}&response_type=token&scope=&force_verify=false` : '#'}
-                style={{ 
-                  display: 'inline-flex', 
-                  alignItems: 'center', 
-                  gap: '8px',
-                  padding: '8px 16px', 
-                  background: 'rgba(145, 70, 255, 0.1)', 
-                  border: '1px solid #9146FF',
-                  color: 'white', 
-                  textDecoration: 'none', 
-                  borderRadius: '6px', 
-                  fontWeight: 'bold', 
-                  whiteSpace: 'nowrap',
-                  opacity: twitchClientId ? 1 : 0.5 
-                }}
-                title={twitchClientId ? '' : 'Loading Client ID...'}
-              >
-                <img src="/glitch_flat_purple.png" alt="Twitch Logo" style={{ width: '24px', height: '24px', objectFit: 'contain' }} />
-                Login with Twitch
-              </a>
-            )}
+                  className="twitch-login-btn"
+                  style={{ opacity: twitchClientId ? 1 : 0.5 }}
+                  title={twitchClientId ? '' : 'Loading Client ID...'}
+                >
+                  <img src="/glitch_flat_purple.png" alt="Twitch Logo" style={{ width: '18px', height: '18px', objectFit: 'contain' }} />
+                  Login with Twitch
+                </a>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+
+        <nav className="tab-bar-wrap" aria-label="Primary">
+          <div className="tab-bar">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`nav-tab${activeTab === item.id ? ' active' : ''}`}
+                onClick={() => setActiveTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </nav>
+      </header>
+
+      <div className="dashboard-container">
 
       {error && <div className="error-message">{error}</div>}
 
@@ -533,164 +606,210 @@ function App() {
         <>
           {activeTab === 'home' && (
             <>
-              {data.economyRates?.levelCap && (() => {
-                const lc = data.economyRates.levelCap;
-                const maxLevelUsers = (data.userStats || [])
-                  .filter(u => (u.level || 1) >= lc.currentCap)
-                  .sort((a, b) => (b.xp || 0) - (a.xp || 0) || (a.username || '').localeCompare(b.username || ''));
-                const progressPct = Math.min(100, Math.round((lc.usersAtCap / Math.max(1, lc.usersRequired)) * 100));
-                const marqueeItems = maxLevelUsers.length > 0 ? [...maxLevelUsers, ...maxLevelUsers] : [];
-                const marqueeDuration = Math.max(14, maxLevelUsers.length * 4);
+              <div className="home-overview-row">
+                {data.economyRates?.levelCap && (() => {
+                  const lc = data.economyRates.levelCap;
+                  const maxLevelUsers = (data.userStats || [])
+                    .filter(u => (u.level || 1) >= lc.currentCap)
+                    .sort((a, b) => (b.xp || 0) - (a.xp || 0) || (a.username || '').localeCompare(b.username || ''));
+                  const progressPct = Math.min(100, Math.round((lc.usersAtCap / Math.max(1, lc.usersRequired)) * 100));
+                  const marqueeItems = maxLevelUsers.length > 0 ? [...maxLevelUsers, ...maxLevelUsers] : [];
+                  const marqueeDuration = Math.max(14, maxLevelUsers.length * 4);
 
-                return (
-                  <div
-                    className="card"
-                    style={{
-                      marginBottom: '24px',
-                      padding: '20px',
-                      background: 'linear-gradient(135deg, rgba(191, 148, 255, 0.12), rgba(124, 58, 237, 0.08))',
-                      border: '1px solid var(--accent, #bf94ff)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                        <h3 style={{ margin: 0, fontSize: '1.2rem', color: 'var(--accent, #bf94ff)' }}>
-                          🏆 Global Level Cap: Level {lc.currentCap}
-                        </h3>
-                        <span style={{ fontSize: '0.82rem', padding: '3px 10px', borderRadius: '999px', background: 'rgba(251, 191, 36, 0.15)', border: '1px solid rgba(251, 191, 36, 0.45)', color: '#fbbf24', fontWeight: 600 }}>
-                          Next Unlock: Level {lc.nextCap} (+{lc.step})
+                  return (
+                    <div className="overview-panel level-panel">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          <h3 style={{ margin: 0, fontSize: '1.08rem', color: 'var(--accent, #bf94ff)' }}>
+                            Global Level Cap: Level {lc.currentCap}
+                          </h3>
+                          <span style={{ fontSize: '0.78rem', padding: '2px 9px', borderRadius: '999px', background: 'rgba(251, 191, 36, 0.14)', border: '1px solid rgba(251, 191, 36, 0.4)', color: '#fbbf24', fontWeight: 600 }}>
+                            Next: Level {lc.nextCap} (+{lc.step})
+                          </span>
+                        </div>
+                        <span style={{ fontSize: '0.86rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                          {lc.usersAtCap} / {lc.usersRequired} users ({progressPct}%)
                         </span>
                       </div>
-                      <span style={{ fontSize: '0.92rem', fontWeight: 600, color: '#fff' }}>
-                        {lc.usersAtCap} / {lc.usersRequired} users at Level {lc.currentCap}+ ({progressPct}%)
-                      </span>
-                    </div>
 
-                    <div style={{ width: '100%', height: '10px', background: 'rgba(0, 0, 0, 0.35)', borderRadius: '999px', overflow: 'hidden', marginBottom: '10px' }}>
-                      <div
-                        style={{
-                          width: `${progressPct}%`,
-                          height: '100%',
-                          background: 'linear-gradient(90deg, #9147ff, #bf94ff, #fbbf24)',
-                          borderRadius: '999px',
-                          transition: 'width 0.4s ease',
-                        }}
-                      />
-                    </div>
+                      <div style={{ width: '100%', height: '8px', background: 'var(--bg-color)', borderRadius: '999px', overflow: 'hidden', marginBottom: '10px' }}>
+                        <div
+                          style={{
+                            width: `${progressPct}%`,
+                            height: '100%',
+                            background: 'var(--accent)',
+                            borderRadius: '999px',
+                            transition: 'width 0.4s ease',
+                          }}
+                        />
+                      </div>
 
-                    <p style={{ margin: '0 0 14px 0', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-                      Starts at Level {lc.baseCap} and rises by +{lc.step} each milestone. Required users double every milestone{lc.maxUsers > 0 ? ` (capped at ${lc.maxUsers} users)` : ''}.
-                    </p>
-
-                    {maxLevelUsers.length > 0 ? (
-                      <div className="level-cap-marquee-wrapper">
-                        <span className="level-cap-marquee-label">Max Level ({lc.currentCap}):</span>
-                        <div className="level-cap-marquee">
-                          <div
-                            className="level-cap-marquee-track"
-                            style={{ animationDuration: `${marqueeDuration}s` }}
-                          >
-                            {marqueeItems.map((u, idx) => (
-                              <span key={`${u.username}-${idx}`} className="level-cap-user-pill">
-                                👑 <strong>{u.username}</strong>
-                                <span style={{ color: '#fbbf24', fontSize: '0.85em' }}>Lvl {u.level}</span>
-                              </span>
-                            ))}
+                      {maxLevelUsers.length > 0 ? (
+                        <div className="level-cap-marquee-wrapper" style={{ padding: '6px 10px' }}>
+                          <span className="level-cap-marquee-label">At cap:</span>
+                          <div className="level-cap-marquee">
+                            <div
+                              className="level-cap-marquee-track"
+                              style={{ animationDuration: `${marqueeDuration}s` }}
+                            >
+                              {marqueeItems.map((u, idx) => (
+                                <span key={`${u.username}-${idx}`} className="level-cap-user-pill" style={{ padding: '3px 10px', fontSize: '0.8rem' }}>
+                                  <strong>{u.username}</strong>
+                                  <span style={{ color: '#fbbf24', fontSize: '0.85em' }}>{u.level}</span>
+                                </span>
+                              ))}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-                        No users have reached Level {lc.currentCap} yet — be the first to help unlock Level {lc.nextCap}!
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
+                      ) : (
+                        <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                          No users at Level {lc.currentCap} yet. Be the first to help unlock Level {lc.nextCap}.
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
-              {(() => {
-                const activeGlobalCooldowns = [];
-                if (data.cooldowns?.command) {
-                  Object.keys(data.cooldowns.command).forEach(key => {
-                    if (key.startsWith('GLOBAL_')) {
-                      const cmdName = key.replace('GLOBAL_', '');
-                      const startTime = data.cooldowns.command[key];
-                      const cmdConfig = data.defaultCommands?.find(c => c.command === cmdName);
-                      let cdDuration = 0;
-                      if (cmdConfig && cmdConfig.settings?.global_chat_cooldown) {
-                        cdDuration = Number(cmdConfig.settings.global_chat_cooldown);
-                      } else if (cmdConfig && cmdConfig.settings?.cooldown) {
-                        cdDuration = Number(cmdConfig.settings.cooldown);
-                      }
-                      
-                      if (cdDuration > 0) {
-                        const expiresAt = startTime + cdDuration;
-                        if (expiresAt > currentTime) {
-                          activeGlobalCooldowns.push({
-                            name: cmdName,
-                            type: 'Command',
-                            timeLeft: Math.ceil((expiresAt - currentTime) / 1000)
-                          });
+                {(() => {
+                  const activeGlobalCooldowns = [];
+                  if (data.cooldowns?.command) {
+                    Object.keys(data.cooldowns.command).forEach(key => {
+                      if (key.startsWith('GLOBAL_')) {
+                        const cmdName = key.replace('GLOBAL_', '');
+                        const startTime = data.cooldowns.command[key];
+                        const cmdConfig = data.defaultCommands?.find(c => c.command === cmdName);
+                        let cdDuration = 0;
+                        if (cmdConfig && cmdConfig.settings?.global_chat_cooldown) {
+                          cdDuration = Number(cmdConfig.settings.global_chat_cooldown);
+                        } else if (cmdConfig && cmdConfig.settings?.cooldown) {
+                          cdDuration = Number(cmdConfig.settings.cooldown);
+                        }
+                        
+                        if (cdDuration > 0) {
+                          const expiresAt = startTime + cdDuration;
+                          if (expiresAt > currentTime) {
+                            activeGlobalCooldowns.push({
+                              name: cmdName,
+                              type: 'Command',
+                              timeLeft: Math.ceil((expiresAt - currentTime) / 1000)
+                            });
+                          }
                         }
                       }
-                    }
-                  });
-                }
+                    });
+                  }
 
-                if (data.cooldowns?.playsound) {
-                  Object.keys(data.cooldowns.playsound).forEach(cmdName => {
-                    const startTime = data.cooldowns.playsound[cmdName];
-                    const soundObj = data.sounds?.find(s => s.command === cmdName);
-                    let cdDuration = 10000;
-                    if (soundObj?.customCooldown !== undefined) {
-                      cdDuration = Number(soundObj.customCooldown);
-                    } else if (data.rewards?.playsound_cooldown) {
-                      cdDuration = Number(data.rewards.playsound_cooldown);
-                    }
-                    
-                    const expiresAt = startTime + cdDuration;
-                    if (expiresAt > currentTime) {
-                      activeGlobalCooldowns.push({
-                        name: cmdName,
-                        type: 'Sound',
-                        timeLeft: Math.ceil((expiresAt - currentTime) / 1000)
-                      });
-                    }
-                  });
-                }
+                  if (data.cooldowns?.playsound) {
+                    Object.keys(data.cooldowns.playsound).forEach(cmdName => {
+                      const startTime = data.cooldowns.playsound[cmdName];
+                      const soundObj = data.sounds?.find(s => s.command === cmdName);
+                      let cdDuration = 10000;
+                      if (soundObj?.customCooldown !== undefined) {
+                        cdDuration = Number(soundObj.customCooldown);
+                      } else if (data.rewards?.playsound_cooldown) {
+                        cdDuration = Number(data.rewards.playsound_cooldown);
+                      }
+                      
+                      const expiresAt = startTime + cdDuration;
+                      if (expiresAt > currentTime) {
+                        activeGlobalCooldowns.push({
+                          name: cmdName,
+                          type: 'Sound',
+                          timeLeft: Math.ceil((expiresAt - currentTime) / 1000)
+                        });
+                      }
+                    });
+                  }
 
-                activeGlobalCooldowns.sort((a, b) => b.timeLeft - a.timeLeft);
+                  activeGlobalCooldowns.sort((a, b) => b.timeLeft - a.timeLeft);
 
-                return (
-                  <div className="section global-cooldowns-section">
-                    <h2><Clock size={24} style={{marginRight: '8px'}}/> Active Global Cooldowns</h2>
-                    {activeGlobalCooldowns.length === 0 ? (
-                      <p style={{ color: 'var(--text-muted)' }}>No commands are currently on global cooldown.</p>
-                    ) : (
-                      <div className="grid">
-                        {activeGlobalCooldowns.map(cd => (
-                          <div key={cd.name} className="card">
-                            <div className="card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '10px' }}>
-                              <h3 className="card-title" style={{ margin: 0 }}>{cd.name}</h3>
-                              <span style={{ background: cd.type === 'Sound' ? '#9146FF' : '#00C851', color: 'white', padding: '2px 6px', borderRadius: '4px', fontSize: '0.75em', fontWeight: 'bold' }}>{cd.type}</span>
-                            </div>
-                            <div className="card-body">
-                              <div className="stat-row">
-                                <span className="stat-label">Time Remaining:</span>
-                                <span className="stat-value" style={{ color: '#ff4444', fontWeight: 'bold' }}>{cd.timeLeft}s</span>
+                  return (
+                    <div className="overview-panel">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                        <h3 style={{ margin: 0, fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Clock size={16} color="#bf94ff" /> Active Global Cooldowns
+                        </h3>
+                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                          {activeGlobalCooldowns.length} active
+                        </span>
+                      </div>
+                      {activeGlobalCooldowns.length === 0 ? (
+                        <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                          No commands are currently on global cooldown. Ready to use in chat.
+                        </p>
+                      ) : (
+                        <div className="cooldown-mini-list">
+                          {activeGlobalCooldowns.map(cd => (
+                            <div key={cd.name} className="cooldown-mini-item">
+                              <span style={{ fontWeight: 600, color: 'var(--accent)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cd.name}</span>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                <span style={{ background: cd.type === 'Sound' ? '#9146FF' : '#00C851', color: 'white', padding: '1px 6px', borderRadius: '4px', fontSize: '0.7rem', fontWeight: 700 }}>{cd.type}</span>
+                                <span style={{ color: '#ff4444', fontWeight: 700 }}>{cd.timeLeft}s</span>
                               </div>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </div>
 
-              {data.rewards && Object.keys(data.rewards).length > 0 && (
+              <div className="home-sub-tabs">
+                <div className="home-sub-tab-list" role="tablist" aria-label="Home sections">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={homeSection === 'user'}
+                    className={`home-sub-tab${homeSection === 'user' ? ' active' : ''}`}
+                    onClick={() => setHomeSection('user')}
+                  >
+                    User Commands ({filteredDefaults.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={homeSection === 'admin'}
+                    className={`home-sub-tab${homeSection === 'admin' ? ' active' : ''}`}
+                    onClick={() => setHomeSection('admin')}
+                  >
+                    Admin Commands ({filteredAdmin.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={homeSection === 'custom'}
+                    className={`home-sub-tab${homeSection === 'custom' ? ' active' : ''}`}
+                    onClick={() => setHomeSection('custom')}
+                  >
+                    Custom Commands ({filteredCustoms.length})
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={homeSection === 'rewards'}
+                    className={`home-sub-tab${homeSection === 'rewards' ? ' active' : ''}`}
+                    onClick={() => setHomeSection('rewards')}
+                  >
+                    Rewards
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={homeSection === 'faq'}
+                    className={`home-sub-tab${homeSection === 'faq' ? ' active' : ''}`}
+                    onClick={() => setHomeSection('faq')}
+                  >
+                    FAQ
+                  </button>
+                </div>
+                {(homeSection === 'user' || homeSection === 'admin' || homeSection === 'custom') && (
+                  <span className="home-sub-hint">Click any card to copy</span>
+                )}
+              </div>
+
+              {homeSection === 'rewards' && data.rewards && Object.keys(data.rewards).length > 0 && (
             <div className="section rewards-section">
-              <h2><Settings size={24} style={{marginRight: '8px'}}/> Rewards Configuration</h2>
               <div className="grid">
                 <div className="card">
                   <div className="card-header"><h3 className="card-title">Subscription</h3></div>
@@ -744,12 +863,9 @@ function App() {
             </div>
           )}
        
+          {homeSection === 'user' && (
           <div className="section">
-            <h2 onClick={() => toggleSection('builtIn')}>
-              {collapsed.builtIn ? <ChevronRight size={24} style={{marginRight: '8px'}} /> : <ChevronDown size={24} style={{marginRight: '8px'}} />}
-              <Settings size={24} style={{marginRight: '8px'}}/> User Commands
-            </h2>
-            <div className={`section-content ${collapsed.builtIn ? 'collapsed' : ''}`}>
+            <div className="section-content">
               <div className="grid">
                 {filteredDefaults.map(cmd => (
                   <div key={cmd.command} className="card command-card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
@@ -780,7 +896,9 @@ function App() {
                       <div className="card-body">
                         {Object.entries(cmd.settings).map(([key, val]) => {
                           let displayVal = val !== undefined ? val : 'Default';
-                          if (val !== undefined && (key.toLowerCase().includes('cooldown') || key.toLowerCase().includes('duration')) && !isNaN(val)) {
+                          if (val !== undefined && key === 'max_timeout' && !isNaN(val)) {
+                            displayVal = Number(val) > 0 ? `${Number(val)}s` : 'Unlimited';
+                          } else if (val !== undefined && (key.toLowerCase().includes('cooldown') || key.toLowerCase().includes('duration')) && !isNaN(val)) {
                             displayVal = `${(Number(val) / 1000).toFixed(1).replace(/\.0$/, '')}s`;
                           }
                           
@@ -789,6 +907,12 @@ function App() {
                             displayKey = 'Global Cooldown';
                           } else if (key === 'cooldown') {
                             displayKey = 'User Cooldown';
+                          } else if (key === 'max_timeout') {
+                            displayKey = 'Max Timeout';
+                          } else if (key === 'max_limit') {
+                            displayKey = 'Max Limit';
+                          } else if (key === 'max_combo') {
+                            displayKey = 'Max Combo';
                           } else {
                             displayKey = key.charAt(0).toUpperCase() + key.slice(1);
                           }
@@ -863,13 +987,11 @@ function App() {
               </div>
             </div>
           </div>
+          )}
 
+          {homeSection === 'admin' && (
           <div className="section">
-            <h2 onClick={() => toggleSection('admin')}>
-              {collapsed.admin ? <ChevronRight size={24} style={{marginRight: '8px'}} /> : <ChevronDown size={24} style={{marginRight: '8px'}} />}
-              <Shield size={24} style={{marginRight: '8px'}}/> Admin Commands ({filteredAdmin.length})
-            </h2>
-            <div className={`section-content ${collapsed.admin ? 'collapsed' : ''}`}>
+            <div className="section-content">
               <div className="grid">
                 {filteredAdmin.map(cmd => (
                   <div key={cmd.command} className="card command-card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
@@ -919,14 +1041,11 @@ function App() {
               </div>
             </div>
           </div>
+          )}
 
-     
+          {homeSection === 'custom' && (
           <div className="section">
-            <h2 onClick={() => toggleSection('custom')}>
-              {collapsed.custom ? <ChevronRight size={24} style={{marginRight: '8px'}} /> : <ChevronDown size={24} style={{marginRight: '8px'}} />}
-              <Terminal size={24} style={{marginRight: '8px'}}/> Custom Commands ({filteredCustoms.length})
-            </h2>
-            <div className={`section-content ${collapsed.custom ? 'collapsed' : ''}`}>
+            <div className="section-content">
               <div className="grid">
                 {filteredCustoms.map(cmd => (
                   <div key={cmd.command} className="card command-card" onClick={() => copyToClipboard(cmd.command, cmd.command)}>
@@ -952,13 +1071,11 @@ function App() {
               </div>
             </div>
           </div>
+          )}
 
-          <div className="section faq-section" style={{ marginTop: '30px' }}>
-            <h2 onClick={() => toggleSection('faq')}>
-              {collapsed.faq ? <ChevronRight size={24} style={{marginRight: '8px'}} /> : <ChevronDown size={24} style={{marginRight: '8px'}} />}
-              Frequently Asked Questions
-            </h2>
-            <div className={`section-content ${collapsed.faq ? 'collapsed' : ''}`}>
+          {homeSection === 'faq' && (
+          <div className="section faq-section">
+            <div className="section-content">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div className="card">
                   <h3 className="card-title" style={{ margin: 0, paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>How much points do I get?</h3>
@@ -1037,6 +1154,7 @@ function App() {
               </div>
             </div>
           </div>
+          )}
           </>
           )}
 
@@ -1202,21 +1320,13 @@ function App() {
           )}
 
           {activeTab === 'stats' && (
-          <div className="section">
-            <h2 onClick={() => toggleSection('stats')}>
-              {collapsed.stats ? <ChevronRight size={24} style={{marginRight: '8px'}} /> : <ChevronDown size={24} style={{marginRight: '8px'}} />}
-              <Database size={24} style={{marginRight: '8px'}}/> Leaderboards & Stats
-            </h2>
-            <div className={`section-content ${collapsed.stats ? 'collapsed' : ''}`}>
-              <Leaderboards 
-                userStats={data.userStats} 
-                emoteStats={data.emoteStats} 
-                emoteUsageStats={data.emoteUsageStats}
-                statsSort={statsSort} 
-                setStatsSort={setStatsSort} 
-              />
-            </div>
-          </div>
+            <Leaderboards
+              userStats={data.userStats}
+              emoteStats={data.emoteStats}
+              emoteUsageStats={data.emoteUsageStats}
+              statsSort={statsSort}
+              setStatsSort={setStatsSort}
+            />
           )}
 
           {activeTab === 'items' && (
@@ -1228,7 +1338,7 @@ function App() {
         )}
 
         {activeTab === 'inventory' && (
-            <UserInventory inventory={data.inventory} items={data.items} activeEffects={data.activeEffects} userModifiers={data.userModifiers} pendingFish={data.pendingFish} userStats={data.userStats} economyRates={data.economyRates} twitchUser={twitchUser} spamProtectedUsers={data.spamProtectedUsers} apiUrl={apiUrl} />
+            <UserInventory inventory={data.inventory} items={data.items} activeEffects={data.activeEffects} userModifiers={data.userModifiers} pendingFish={data.pendingFish} userStats={data.userStats} economyRates={data.economyRates} twitchUser={twitchUser} spamProtectedUsers={data.spamProtectedUsers} apiUrl={apiUrl} initialUsername={routeUsername} />
           )}
 
         {activeTab === 'patch-notes' && (
@@ -1236,6 +1346,7 @@ function App() {
           )}
         </>
       )}
+      </div>
     </div>
   );
 }
