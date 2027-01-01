@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
-import { Search, Archive, Clock, Zap, User, Loader2, Terminal, RefreshCw } from 'lucide-react';
+import { Search, Archive, Clock, Zap, User, Loader2, Terminal, RefreshCw, Crosshair } from 'lucide-react';
 
 const UserInventory = ({ inventory = [], items, activeEffects = [], userModifiers = [], pendingFish = [], userStats = [], economyRates, twitchUser, spamProtectedUsers = {}, apiUrl = '', initialUsername = '' }) => {
   const [displaySearch, setDisplaySearch] = useState(initialUsername || twitchUser || '');
@@ -21,6 +21,10 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
   const [logsError, setLogsError] = useState('');
   const [logSearch, setLogSearch] = useState('');
   const [avatarUrl, setAvatarUrl] = useState(null);
+  const [itemHits, setItemHits] = useState([]);
+  const [hitsLoading, setHitsLoading] = useState(false);
+  const [hitsError, setHitsError] = useState('');
+  const [hitSearch, setHitSearch] = useState('');
 
   useEffect(() => {
     if (search.trim()) {
@@ -139,7 +143,8 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
       time: timeLeft,
       uses: usesStr,
       isGlobal: eff.target_user === 'GLOBAL',
-      username: eff.target_user
+      username: eff.target_user,
+      caster: eff.caster || ''
     };
   };
 
@@ -173,11 +178,41 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
     }
   }, [targetLogUsername, apiUrl]);
 
+  const fetchItemHits = useCallback(async () => {
+    if (!targetLogUsername || !apiUrl) {
+      setItemHits([]);
+      return;
+    }
+    setHitsLoading(true);
+    setHitsError('');
+    try {
+      const cleanUrl = apiUrl.replace(/\/$/, '');
+      const res = await axios.get(
+        `${cleanUrl}/api/dashboard/user-item-hits/${encodeURIComponent(targetLogUsername)}?limit=100`
+      );
+      if (res.data && res.data.success) {
+        setItemHits(res.data.hits || []);
+      } else {
+        setHitsError((res.data && res.data.error) || 'Failed to load item usage history.');
+      }
+    } catch (err) {
+      setHitsError('Could not fetch item usage history.');
+    } finally {
+      setHitsLoading(false);
+    }
+  }, [targetLogUsername, apiUrl]);
+
   useEffect(() => {
     if (activeSubTab === 'commands' && targetLogUsername) {
       fetchCommandLogs();
     }
   }, [activeSubTab, targetLogUsername, fetchCommandLogs]);
+
+  useEffect(() => {
+    if (activeSubTab === 'targeted' && targetLogUsername) {
+      fetchItemHits();
+    }
+  }, [activeSubTab, targetLogUsername, fetchItemHits]);
 
   useEffect(() => {
     if (!targetLogUsername || !apiUrl) {
@@ -214,6 +249,16 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
     if (diffDay < 7) return `${diffDay}d ago`;
     return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   };
+
+  const hitSearchTrimmed = hitSearch.trim().toLowerCase();
+  const filteredItemHits = itemHits.filter((hit) => {
+    if (!hitSearchTrimmed) return true;
+    return (
+      (hit.caster && hit.caster.toLowerCase().includes(hitSearchTrimmed)) ||
+      (hit.item_name && hit.item_name.toLowerCase().includes(hitSearchTrimmed)) ||
+      (hit.summary && hit.summary.toLowerCase().includes(hitSearchTrimmed))
+    );
+  });
 
   const logSearchTrimmed = logSearch.trim().toLowerCase();
   const filteredCommandLogs = commandLogs.filter((log) => {
@@ -551,6 +596,16 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
                     <Terminal size={14} style={{ marginRight: '6px', verticalAlign: '-2px' }} />
                     Commands Used
                   </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeSubTab === 'targeted'}
+                    className={`home-sub-tab${activeSubTab === 'targeted' ? ' active' : ''}`}
+                    onClick={() => setActiveSubTab('targeted')}
+                  >
+                    <Crosshair size={14} style={{ marginRight: '6px', verticalAlign: '-2px' }} />
+                    Items Used On You
+                  </button>
                 </div>
               </div>
 
@@ -651,7 +706,14 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
                               <Clock size={12} /> {eff.time} {eff.uses}
                             </div>
                           )}
-                          {!eff.isGlobal && <div style={{ fontSize: '0.75rem', opacity: 0.65, marginTop: '4px' }}>@{eff.username}</div>}
+                          {!eff.isGlobal && (
+                            <div style={{ fontSize: '0.75rem', opacity: 0.65, marginTop: '4px' }}>
+                              @{eff.username}
+                              {eff.caster && eff.caster.toLowerCase() !== String(eff.username || '').toLowerCase() && (
+                                <span style={{ color: '#f87171', marginLeft: '6px' }}>from @{eff.caster}</span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       ))}
                       {filteredModifiers.map((mod, i) => (
@@ -737,6 +799,107 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
                                 </td>
                                 <td style={{ color: log.response ? '#f8f8f2' : 'var(--text-muted)', fontSize: '0.9rem', wordBreak: 'break-word' }}>
                                   {log.response ? renderTextWithEmotes(log.response) : '-'}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeSubTab === 'targeted' && (
+                <>
+                  <div className="profile-filter-bar">
+                    <div className="search-bar" style={{ flex: 1, minWidth: '200px', width: 'auto', margin: 0 }}>
+                      <Search size={16} />
+                      <input
+                        type="text"
+                        placeholder="Search by caster, item, or effect..."
+                        value={hitSearch}
+                        onChange={e => setHitSearch(e.target.value)}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="refresh-btn"
+                      onClick={fetchItemHits}
+                      disabled={hitsLoading}
+                      title="Refresh item hits"
+                    >
+                      <RefreshCw size={15} className={hitsLoading ? 'spin' : ''} />
+                      <span>Refresh</span>
+                    </button>
+                  </div>
+
+                  <div className="profile-table-card">
+                    <div className="profile-table-scroll">
+                      <table className="stats-table profile-sticky-table">
+                        <thead>
+                          <tr>
+                            <th style={{ width: '105px' }}>Time</th>
+                            <th style={{ width: '160px' }}>Used By</th>
+                            <th style={{ width: '160px' }}>Item</th>
+                            <th style={{ width: '64px' }}>Qty</th>
+                            <th>Result</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {hitsLoading && itemHits.length === 0 ? (
+                            <tr>
+                              <td colSpan="5" style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                                Loading item usage history...
+                              </td>
+                            </tr>
+                          ) : hitsError ? (
+                            <tr>
+                              <td colSpan="5" style={{ textAlign: 'center', padding: '24px', color: '#ef4444' }}>
+                                {hitsError}
+                              </td>
+                            </tr>
+                          ) : filteredItemHits.length === 0 ? (
+                            <tr>
+                              <td colSpan="5" style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
+                                No items have been used on this user yet.
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredItemHits.map((hit) => (
+                              <tr key={hit.id}>
+                                <td
+                                  style={{ color: 'var(--text-muted)', fontSize: '0.84rem', whiteSpace: 'nowrap' }}
+                                  title={hit.created_at ? new Date(hit.created_at).toLocaleString() : ''}
+                                >
+                                  {formatLogTime(hit.created_at)}
+                                </td>
+                                <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setDisplaySearch(hit.caster);
+                                      setSearch(hit.caster);
+                                      setActiveSubTab('inventory');
+                                    }}
+                                    style={{
+                                      background: 'none',
+                                      border: 'none',
+                                      padding: 0,
+                                      color: 'var(--accent)',
+                                      fontWeight: 700,
+                                      cursor: 'pointer',
+                                      fontSize: 'inherit',
+                                    }}
+                                    title={`View ${hit.caster}'s profile`}
+                                  >
+                                    {hit.caster}
+                                  </button>
+                                </td>
+                                <td style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{getProperName(hit.item_name)}</td>
+                                <td style={{ color: '#fbbf24', fontWeight: 700 }}>x{hit.quantity}</td>
+                                <td style={{ color: 'var(--text-muted)', fontSize: '0.88rem', wordBreak: 'break-word' }}>
+                                  {hit.summary || '-'}
                                 </td>
                               </tr>
                             ))

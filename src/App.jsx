@@ -179,6 +179,7 @@ function App() {
   const [apiUrl, setApiUrl] = useState(import.meta.env.VITE_API_URL); 
   const [collapsed, setCollapsed] = useState({ builtIn: false, admin: true, custom: true, sounds: false, stats: false, items: false, inventory: false, faq: false });
   const [homeSection, setHomeSection] = useState('user');
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const [activeTab, setActiveTabState] = useState(initialRoute.tab);
   const [routeUsername, setRouteUsername] = useState(initialRoute.username);
 
@@ -504,6 +505,35 @@ function App() {
   return (
     <div className="app-shell">
       <header className="top-shell">
+        {!bannerDismissed && data.watchBanner?.enabled && data.watchBanner?.channel && (
+          <div className="watch-promo-banner">
+            <div className="watch-promo-inner">
+              <span>
+                Earn points by watching{' '}
+                <a
+                  href={`https://www.twitch.tv/${encodeURIComponent(data.watchBanner.channel)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="watch-promo-link"
+                >
+                  twitch.tv/{data.watchBanner.channel}
+                </a>
+                : <strong>{Number(data.watchBanner.nonsubPoints || 0).toLocaleString()} pts</strong> every{' '}
+                <strong>{data.watchBanner.intervalMinutes} mins</strong> (
+                <strong>{Number(data.watchBanner.subPoints || 0).toLocaleString()} pts</strong> for subs — chat once to verify your sub badge!).
+              </span>
+              <button
+                type="button"
+                className="watch-promo-close"
+                onClick={() => setBannerDismissed(true)}
+                aria-label="Dismiss banner"
+                title="Dismiss"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        )}
         <div className="utility-bar">
           <button
             type="button"
@@ -1183,7 +1213,34 @@ function App() {
                 <div className="card">
                   <h3 className="card-title" style={{ margin: 0, paddingBottom: '10px', borderBottom: '1px solid var(--border-color)' }}>How much points do I get?</h3>
                   <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
-                    <p style={{ margin: 0 }}>Send a message in chat every {data?.rewards?.chat_cooldown || 25} minutes to earn points.</p>
+                    {data?.watchBanner?.enabled && data?.watchBanner?.channel && (
+                      <>
+                        <p style={{ margin: 0 }}>
+                          Watch{' '}
+                          <a
+                            href={`https://www.twitch.tv/${encodeURIComponent(data.watchBanner.channel)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: 'var(--accent)', fontWeight: 700 }}
+                          >
+                            twitch.tv/{data.watchBanner.channel}
+                          </a>{' '}
+                          to earn points every <strong>{data.watchBanner.intervalMinutes} minutes</strong>:
+                        </p>
+                        <ul style={{ paddingLeft: '20px', margin: 0 }}>
+                          <li><strong>Verified Subscribers:</strong> {Number(data.watchBanner.subPoints || 0).toLocaleString()} points every {data.watchBanner.intervalMinutes} mins</li>
+                          <li><strong>Non-Subs / Lurkers:</strong> {Number(data.watchBanner.nonsubPoints || 0).toLocaleString()} points every {data.watchBanner.intervalMinutes} mins</li>
+                        </ul>
+                        {data.watchBanner.chatNote && (
+                          <p style={{ margin: '4px 0 0 0', color: 'var(--text-muted)', fontSize: '0.9em' }}>
+                            {data.watchBanner.chatNote}
+                          </p>
+                        )}
+                      </>
+                    )}
+                    <p style={{ margin: data?.watchBanner?.enabled ? '8px 0 0 0' : 0 }}>
+                      Chatting in stream every {data?.rewards?.chat_cooldown || 25} minutes (when legacy chat rewards are active):
+                    </p>
                     <ul style={{ paddingLeft: '20px', margin: 0 }}>
                       <li><strong>Subs:</strong> {data?.rewards?.chat_sub || 1500} points</li>
                       <li><strong>Non-subs:</strong> {data?.rewards?.chat_nonsub || 1000} points</li>
