@@ -347,6 +347,7 @@ function App() {
           allowedUsers: cmdRes.data.allowedUsers || {},
           sounds: soundsRes.data.sounds,
           rewards: configRes.data.rewards,
+          watchBanner: configRes.data.watchBanner || null,
           emoteModifiers: configRes.data.emoteModifiers || {},
           userStats: statsRes.data.userStats,
           emoteStats: statsRes.data.emoteStats,
