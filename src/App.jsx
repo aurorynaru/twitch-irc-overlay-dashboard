@@ -7,6 +7,7 @@ import Submissions from './components/Submissions';
 import UserInventory from './components/UserInventory';
 import Feedback from './components/Feedback';
 import PatchNotes from './components/PatchNotes';
+import PointStreams from './components/PointStreams';
 import { pitchShiftBuffer } from './pitchShift';
 
 const commandInstructions = {
@@ -191,6 +192,13 @@ function App() {
     }
     if (tab !== 'inventory') setRouteUsername('');
   };
+
+  const openUserProfile = (username) => {
+    setRouteUsername(username);
+    setActiveTabState('inventory');
+    window.history.pushState(null, '', `/users/${encodeURIComponent(username)}`);
+    window.scrollTo(0, 0);
+  };
   const [twitchToken, setTwitchToken] = useState(localStorage.getItem('twitchToken') || null);
   const [twitchUser, setTwitchUser] = useState(null);
   const [twitchClientId, setTwitchClientId] = useState(null);
@@ -281,7 +289,7 @@ function App() {
       const cleanUrl = apiUrl.replace(/\/$/, '');
       axios.get(`${cleanUrl}/api/dashboard/cooldowns`).then(res => {
         if (res.data.success && res.data.cooldowns) {
-          setData(prev => ({ ...prev, cooldowns: res.data.cooldowns }));
+          setData(prev => ({ ...prev, cooldowns: res.data.cooldowns, pointStreams: res.data.pointStreams || prev.pointStreams }));
         }
       }).catch(() => {});
     };
@@ -348,6 +356,7 @@ function App() {
           sounds: soundsRes.data.sounds,
           rewards: configRes.data.rewards,
           watchBanner: configRes.data.watchBanner || null,
+          pointStreams: configRes.data.pointStreams || [],
           emoteModifiers: configRes.data.emoteModifiers || {},
           userStats: statsRes.data.userStats,
           emoteStats: statsRes.data.emoteStats,
@@ -888,6 +897,8 @@ function App() {
                   );
                 })()}
               </div>
+
+              <PointStreams streams={data.pointStreams} currentTime={currentTime} onOpenUser={openUserProfile} />
 
               <div className="home-sub-tabs">
                 <div className="home-sub-tab-list" role="tablist" aria-label="Home sections">

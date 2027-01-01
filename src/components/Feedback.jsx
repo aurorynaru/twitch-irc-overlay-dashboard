@@ -499,6 +499,9 @@ const Feedback = ({ twitchUser, twitchToken, twitchClientId, apiUrl }) => {
                       {item.is_own && item.is_anonymous && (
                         <span className="fb-own-tag">Your anonymous post</span>
                       )}
+                      {item.points_awarded > 0 && (
+                        <span className="fb-points-tag">+{item.points_awarded.toLocaleString()} pts earned</span>
+                      )}
                     </div>
                     <h3 className="fb-post-title">{renderTextWithEmotes(item.title)}</h3>
                     <p className="fb-post-msg">{renderTextWithEmotes(item.message)}</p>
@@ -550,6 +553,9 @@ const Feedback = ({ twitchUser, twitchToken, twitchClientId, apiUrl }) => {
           <h3 style={{ margin: '0 0 4px 0', fontSize: '1.08rem', color: 'var(--text-main)' }}>
             Submit Feedback
           </h3>
+          <p className="fb-earn-note">
+            <strong>Earn points:</strong> helpful ideas and bug reports can be rewarded with points by an admin.
+          </p>
           {twitchUser && twitchToken ? (
             <>
               <p style={{ margin: '0 0 14px 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>

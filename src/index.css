@@ -918,6 +918,215 @@ body {
   }
 }
 
+/* Latest Points card (Home) */
+.point-streams {
+  background: var(--panel-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin: -8px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.point-streams-header,
+.point-streams-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.point-streams-header {
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.point-streams-title h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.point-streams-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.point-streams-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.point-streams-switch button:hover {
+  color: var(--text-main);
+}
+
+.point-streams-switch button[aria-pressed="true"] {
+  background: #3b2a57;
+  color: #fff;
+}
+
+.point-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff4d5e;
+}
+
+.point-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.point-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.point-stat-label {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.point-stat-value {
+  font-size: 1.55rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.point-progress {
+  height: 4px;
+  margin: 3px 0;
+  border-radius: 999px;
+  background: var(--bg-color);
+  overflow: hidden;
+}
+
+.point-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.point-recipients-label {
+  color: var(--accent);
+}
+
+.point-recipients-static {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.point-recipient-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  padding-right: 10px;
+}
+
+/* No gap between the two copies, so the loop has no jump */
+.point-streams .level-cap-marquee-track {
+  gap: 0;
+}
+
+.point-recipient {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(191, 148, 255, 0.14);
+  border: 1px solid rgba(191, 148, 255, 0.35);
+  color: #f8f8f2;
+  font: inherit;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.point-recipient:hover {
+  border-color: var(--accent);
+}
+
+.point-recipient-amount {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.point-recipient.sub {
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.point-recipient.sub > span {
+  color: #fbbf24;
+}
+
+.point-unlisted {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.point-streams-empty {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.point-streams .level-cap-marquee:focus-within .level-cap-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (max-width: 640px) {
+  .point-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .point-streams .level-cap-marquee {
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(191, 148, 255, 0.4) transparent;
+  }
+
+  .point-streams .level-cap-marquee-track {
+    animation: none;
+  }
+
+  .point-streams .point-recipient-group[aria-hidden] {
+    display: none;
+  }
+}
+
 /* User Profiles - Variation A (Left Profile Sidebar + Scrollable Tabbed Workspace) */
 .profile-top-header {
   display: flex;
@@ -1613,6 +1822,31 @@ body {
   border: 1px solid rgba(191, 148, 255, 0.3);
   padding: 2px 7px;
   border-radius: 6px;
+}
+
+.fb-points-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.fb-earn-note {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.fb-earn-note strong {
+  color: #fbbf24;
 }
 
 .fb-post-title {
