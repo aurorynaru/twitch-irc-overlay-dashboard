@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Search } from 'lucide-react';
 
 const CATEGORIES = [
@@ -13,23 +13,24 @@ const CATEGORIES = [
   { id: 'emotes', label: 'Chatwar Emotes', isEmote: true },
 ];
 
-const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], statsSort, setStatsSort }) => {
-  const [activeCategory, setActiveCategory] = useState('level');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [emoteSearchTerm, setEmoteSearchTerm] = useState('');
-  const [pages, setPages] = useState({
-    level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1, emotes: 1, emoteUsage: 1
-  });
+const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], statsSort, setStatsSort, view, setView, onOpenUser }) => {
+  // `view` lives in App so that Back from a user's page returns to the same spot
+  const { category: activeCategory, searchTerm, emoteSearchTerm, pages } = view;
 
   const ITEMS_PER_PAGE = 10;
 
-  useEffect(() => {
-    setPages(prev => ({ ...prev, level: 1, points: 1, duels: 1, raffles: 1, gamble: 1, bets: 1, chatwar: 1 }));
-  }, [searchTerm]);
+  const setActiveCategory = (category) => setView(prev => ({ ...prev, category }));
 
-  useEffect(() => {
-    setPages(prev => ({ ...prev, emotes: 1, emoteUsage: 1 }));
-  }, [emoteSearchTerm]);
+  // A new search sends the tables it filters back to page 1
+  const handleSearchChange = (value, isEmote) => {
+    setView(prev => ({
+      ...prev,
+      [isEmote ? 'emoteSearchTerm' : 'searchTerm']: value,
+      pages: Object.fromEntries(
+        CATEGORIES.map(c => [c.id, c.isEmote === isEmote ? 1 : prev.pages[c.id] || 1])
+      ),
+    }));
+  };
 
   const handleSort = (table, key) => {
     setStatsSort(prev => {
@@ -152,9 +153,12 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
   const visibleRows = activeData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   const handlePageChange = (delta) => {
-    setPages(prev => ({
+    setView(prev => ({
       ...prev,
-      [activeCategory]: Math.min(maxPage, Math.max(1, (prev[activeCategory] || 1) + delta)),
+      pages: {
+        ...prev.pages,
+        [activeCategory]: Math.min(maxPage, Math.max(1, (prev.pages[activeCategory] || 1) + delta)),
+      },
     }));
   };
 
@@ -164,6 +168,21 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
     if (rank === 3) return <span className="lb-medal lb-medal-3">3</span>;
     return <span style={{ color: 'var(--text-muted)', paddingLeft: '6px' }}>#{rank}</span>;
   };
+
+  const renderUserLink = (username) => (
+    <a
+      href={`/users/${encodeURIComponent(username)}`}
+      className="lb-user-link"
+      onClick={(e) => {
+        // Leave new-tab and new-window clicks to the browser
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        onOpenUser(username);
+      }}
+    >
+      {username}
+    </a>
+  );
 
   const renderEmoteCell = (e) => (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', maxWidth: '100%' }}>
@@ -192,10 +211,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
             type="text"
             placeholder={activeMeta.isEmote ? 'Search by emote...' : 'Search by username...'}
             value={activeMeta.isEmote ? emoteSearchTerm : searchTerm}
-            onChange={(e) => {
-              if (activeMeta.isEmote) setEmoteSearchTerm(e.target.value);
-              else setSearchTerm(e.target.value);
-            }}
+            onChange={(e) => handleSearchChange(e.target.value, activeMeta.isEmote)}
           />
         </div>
       </div>
@@ -257,7 +273,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
                   {visibleRows.map(u => (
                     <tr key={u.username}>
                       <td>{renderRankCell(u._rank)}</td>
-                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td style={{ fontWeight: 700 }}>{renderUserLink(u.username)}</td>
                       <td style={{ color: 'var(--accent)', fontWeight: 700 }}>{u.level || 1}</td>
                       <td style={{ textAlign: 'right' }}>{(u.xp || 0).toLocaleString()}</td>
                     </tr>
@@ -280,7 +296,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
                   {visibleRows.map(u => (
                     <tr key={u.username}>
                       <td>{renderRankCell(u._rank)}</td>
-                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td style={{ fontWeight: 700 }}>{renderUserLink(u.username)}</td>
                       <td style={{ color: '#4ade80', fontWeight: 700 }}>{(u.points || 0).toLocaleString()}</td>
                       <td style={{ textAlign: 'right' }}>{u.level || 1}</td>
                     </tr>
@@ -307,7 +323,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
                   {visibleRows.map(u => (
                     <tr key={u.username}>
                       <td>{renderRankCell(u._rank)}</td>
-                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td style={{ fontWeight: 700 }}>{renderUserLink(u.username)}</td>
                       <td style={{ color: 'var(--accent)' }}>{u.level || 1}</td>
                       <td>{u.duels_played}</td>
                       <td>{u.duels_won}</td>
@@ -336,7 +352,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
                   {visibleRows.map(u => (
                     <tr key={u.username}>
                       <td>{renderRankCell(u._rank)}</td>
-                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td style={{ fontWeight: 700 }}>{renderUserLink(u.username)}</td>
                       <td style={{ color: 'var(--accent)' }}>{u.level || 1}</td>
                       <td>{u.raffles_joined}</td>
                       <td>{u.raffles_won}</td>
@@ -365,7 +381,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
                   {visibleRows.map(u => (
                     <tr key={u.username}>
                       <td>{renderRankCell(u._rank)}</td>
-                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td style={{ fontWeight: 700 }}>{renderUserLink(u.username)}</td>
                       <td style={{ color: 'var(--accent)' }}>{u.level || 1}</td>
                       <td>{u.gamble_played}</td>
                       <td>{u.gamble_won}</td>
@@ -397,7 +413,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
                   {visibleRows.map(u => (
                     <tr key={u.username}>
                       <td>{renderRankCell(u._rank)}</td>
-                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td style={{ fontWeight: 700 }}>{renderUserLink(u.username)}</td>
                       <td style={{ color: 'var(--accent)' }}>{u.level || 1}</td>
                       <td>{u.bets_played}</td>
                       <td>{u.bets_won}</td>
@@ -426,7 +442,7 @@ const Leaderboards = ({ userStats = [], emoteStats = [], emoteUsageStats = [], s
                   {visibleRows.map(u => (
                     <tr key={u.username}>
                       <td>{renderRankCell(u._rank)}</td>
-                      <td style={{ fontWeight: 700 }}>{u.username}</td>
+                      <td style={{ fontWeight: 700 }}>{renderUserLink(u.username)}</td>
                       <td style={{ color: 'var(--accent)' }}>{u.level || 1}</td>
                       <td>{(u.chatwar_spent || 0).toLocaleString()}</td>
                       <td style={{ color: '#ef4444', textAlign: 'right' }}>-{(u.chatwar_lost || 0).toLocaleString()}</td>

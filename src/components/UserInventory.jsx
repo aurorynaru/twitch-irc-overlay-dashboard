@@ -88,8 +88,15 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
   const searchTrimmed = search.trim().toLowerCase();
   const itemSearchTrimmed = itemSearch.trim().toLowerCase();
 
+  // A full username shows only that user, so "bob" doesn't also match "bob123"
+  const isExactUser = [...userStats, ...inventory].some(u => u.username && u.username.toLowerCase() === searchTrimmed);
+  const matchesSearch = (username) => {
+    const name = (username || '').toLowerCase();
+    return isExactUser ? name === searchTrimmed : name.includes(searchTrimmed);
+  };
+
   const filteredInventory = inventory.filter(item => {
-    if (!item.username.toLowerCase().includes(searchTrimmed)) return false;
+    if (!matchesSearch(item.username)) return false;
     
     if (itemSearchTrimmed && !item.item_name.toLowerCase().includes(itemSearchTrimmed)) return false;
     if (rarityFilter !== 'All' && getRarity(item.item_name) !== rarityFilter) return false;
@@ -102,9 +109,9 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
     return rarityOrder[rarityA] - rarityOrder[rarityB];
   });
 
-  const filteredEffects = activeEffects.filter(eff => eff.target_user.toLowerCase().includes(searchTrimmed) || eff.target_user === 'GLOBAL');
-  const filteredModifiers = userModifiers.filter(mod => mod.username.toLowerCase().includes(searchTrimmed));
-  const matchedPendingFish = pendingFish.find(pf => pf.username.toLowerCase().includes(searchTrimmed));
+  const filteredEffects = activeEffects.filter(eff => matchesSearch(eff.target_user) || eff.target_user === 'GLOBAL');
+  const filteredModifiers = userModifiers.filter(mod => matchesSearch(mod.username));
+  const matchedPendingFish = pendingFish.find(pf => matchesSearch(pf.username));
 
   const formatEffectValue = (type, val) => {
     if (type === 'gamble_multiplier' || type.includes('multiplier')) {
@@ -150,7 +157,7 @@ const UserInventory = ({ inventory = [], items, activeEffects = [], userModifier
 
   const validEffects = filteredEffects.map(getEffectDisplay).filter(Boolean);
 
-  const matchedUser = searchTrimmed ? userStats.find(u => u.username && u.username.toLowerCase().includes(searchTrimmed)) : null;
+  const matchedUser = searchTrimmed ? userStats.find(u => u.username && matchesSearch(u.username)) : null;
   const targetLogUsername = matchedUser ? matchedUser.username : searchTrimmed;
 
   const fetchCommandLogs = useCallback(async () => {

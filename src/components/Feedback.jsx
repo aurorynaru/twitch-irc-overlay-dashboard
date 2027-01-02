@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { ChevronUp, ChevronDown, RefreshCw, Search, Smile } from 'lucide-react';
 
@@ -32,6 +33,70 @@ const formatRelativeTime = (ts) => {
   const diffDay = Math.floor(diffHr / 24);
   if (diffDay < 30) return `${diffDay}d ago`;
   return parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+};
+
+const TIP_GAP = 8;
+
+const InlineEmote = ({ name, url }) => {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const imgRef = useRef(null);
+  const tipRef = useRef(null);
+
+  // Place the tooltip above the emote, kept inside the viewport
+  useLayoutEffect(() => {
+    const img = imgRef.current;
+    const tip = tipRef.current;
+    if (!open || !img || !tip) return;
+    const anchor = img.getBoundingClientRect();
+    const { width, height } = tip.getBoundingClientRect();
+    const center = anchor.left + anchor.width / 2;
+    const maxLeft = document.documentElement.clientWidth - width - TIP_GAP;
+    const left = Math.max(TIP_GAP, Math.min(center - width / 2, maxLeft));
+    const below = anchor.top - height - TIP_GAP < TIP_GAP;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${below ? anchor.bottom + TIP_GAP : anchor.top - height - TIP_GAP}px`;
+    tip.style.setProperty('--tip-arrow-x', `${center - left}px`);
+    tip.classList.toggle('below', below);
+  }, [open, name]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const closeOnOutsidePress = (e) => {
+      if (e.target !== imgRef.current) close();
+    };
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    document.addEventListener('pointerdown', closeOnOutsidePress);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      document.removeEventListener('pointerdown', closeOnOutsidePress);
+    };
+  }, [open]);
+
+  if (failed) return <span>{name}</span>;
+
+  return (
+    <>
+      <img
+        ref={imgRef}
+        src={url}
+        alt={name}
+        loading="lazy"
+        className="fb-inline-emote"
+        onError={() => setFailed(true)}
+        onPointerEnter={(e) => e.pointerType !== 'touch' && setOpen(true)}
+        onPointerLeave={(e) => e.pointerType !== 'touch' && setOpen(false)}
+        onClick={() => setOpen(true)}
+      />
+      {open && createPortal(
+        <div ref={tipRef} className="fb-emote-tip" aria-hidden="true">{name}</div>,
+        document.body
+      )}
+    </>
+  );
 };
 
 const Feedback = ({ twitchUser, twitchToken, twitchClientId, apiUrl }) => {
@@ -155,18 +220,7 @@ const Feedback = ({ twitchUser, twitchToken, twitchClientId, apiUrl }) => {
         return (
           <React.Fragment key={idx}>
             {prefix}
-            <img
-              src={url}
-              alt={core}
-              title={core}
-              loading="lazy"
-              onError={(ev) => {
-                const span = document.createElement('span');
-                span.textContent = core;
-                ev.currentTarget.replaceWith(span);
-              }}
-              className="fb-inline-emote"
-            />
+            <InlineEmote key={url} name={core} url={url} />
             {suffix}
           </React.Fragment>
         );

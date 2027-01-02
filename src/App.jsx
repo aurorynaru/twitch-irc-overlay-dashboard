@@ -215,6 +215,7 @@ function App() {
     emotes: { key: 'chatwar_wins', dir: 'desc' },
     emoteUsage: { key: 'usage_count', dir: 'desc' }
   });
+  const [leaderboardView, setLeaderboardView] = useState({ category: 'level', searchTerm: '', emoteSearchTerm: '', pages: {} });
   const [copiedId, setCopiedId] = useState(null);
   const [volume, setVolume] = useState(1); // Default 20% volume
   const [soundCategoryFilters, setSoundCategoryFilters] = useState([]);
@@ -1498,6 +1499,9 @@ function App() {
               emoteUsageStats={data.emoteUsageStats}
               statsSort={statsSort}
               setStatsSort={setStatsSort}
+              view={leaderboardView}
+              setView={setLeaderboardView}
+              onOpenUser={openUserProfile}
             />
           )}
 
