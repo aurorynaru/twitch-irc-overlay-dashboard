@@ -499,6 +499,9 @@ function App() {
   
   const uniqueCategories = ['All', ...new Set(data.sounds.flatMap(s => (s.categories && s.categories.length > 0) ? s.categories : ['Uncategorized']).filter(Boolean))];
 
+  // Older bot versions don't send play counts
+  const hasPlayCounts = data.sounds.some(s => s.plays !== undefined);
+
   const filteredSounds = data.sounds
     .filter(s => (s.filename || '').toLowerCase().includes(searchTerm.toLowerCase()))
     .filter(s => {
@@ -507,6 +510,7 @@ function App() {
       return soundCategoryFilters.some(filter => cats.includes(filter));
     })
     .sort((a, b) => {
+      if (soundSortBy === 'plays-desc') return (b.plays || 0) - (a.plays || 0) || (a.filename || '').localeCompare(b.filename || '');
       if (soundSortBy === 'name-asc') return (a.filename || '').localeCompare(b.filename || '');
       if (soundSortBy === 'name-desc') return (b.filename || '').localeCompare(a.filename || '');
       if (soundSortBy === 'date-asc') return (a.uploadedAt || 0) - (b.uploadedAt || 0);
@@ -1406,6 +1410,7 @@ function App() {
                         onChange={(e) => setSoundSortBy(e.target.value)}
                         style={{ background: 'var(--bg-secondary)', color: 'white', border: '1px solid var(--border-color)', padding: '5px 10px', borderRadius: '4px', cursor: 'pointer' }}
                       >
+                        {hasPlayCounts && <option value="plays-desc">Most Played</option>}
                         <option value="date-desc">Date (Newest)</option>
                         <option value="date-asc">Date (Oldest)</option>
                         <option value="name-asc">Name (A-Z)</option>
@@ -1460,6 +1465,7 @@ function App() {
                             </span>
                           ))}
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', marginTop: '5px' }}>
+                            {soundObj.plays > 0 && <span title="Times played in chat since December 31, 2026" style={{ fontSize: '0.7rem', background: 'rgba(255,255,255,0.08)', color: 'var(--text-muted)', padding: '2px 6px', borderRadius: '4px' }}>{soundObj.plays.toLocaleString('en-US')} {soundObj.plays === 1 ? 'play' : 'plays'}</span>}
                             {soundObj.isOfflineOnly && <span style={{ fontSize: '0.7rem', background: '#555', color: 'white', padding: '2px 6px', borderRadius: '4px' }}>Offline Only</span>}
                             {soundObj.customCost && <span style={{ fontSize: '0.7rem', background: 'rgba(255,170,0,0.2)', color: '#ffaa00', padding: '2px 6px', borderRadius: '4px' }}>Cost: {soundObj.customCost}</span>}
                             {(() => {
